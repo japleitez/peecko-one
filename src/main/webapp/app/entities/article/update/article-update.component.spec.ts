@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpResponse } from '@angular/common/http';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { FormBuilder } from '@angular/forms';
+import { TemplateRef } from '@angular/core';
+import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { ActivatedRoute } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { of, Subject, from } from 'rxjs';
@@ -233,6 +235,50 @@ describe('Article Management Update Component', () => {
         comp.compareCoach(entity, entity2);
         expect(coachService.compareCoach).toHaveBeenCalledWith(entity, entity2);
       });
+    });
+  });
+  describe('content editor', () => {
+    let modalService: NgbModal;
+    let modalRef: NgbModalRef;
+    const template = {} as TemplateRef<unknown>;
+
+    beforeEach(() => {
+      modalService = comp['modalService'];
+      modalRef = { close: jest.fn(), dismiss: jest.fn() } as unknown as NgbModalRef;
+      jest.spyOn(modalService, 'open').mockReturnValue(modalRef);
+    });
+
+    it('Should open the editor in HTML source mode', () => {
+      comp.contentEditorMode = 'preview';
+      comp.openContentEditor(template);
+      expect(modalService.open).toHaveBeenCalledWith(template, expect.objectContaining({ size: 'xl', backdrop: 'static' }));
+      expect(comp.contentEditorMode).toEqual('source');
+    });
+
+    it('Should switch between source and preview modes', () => {
+      comp.setContentEditorMode('preview');
+      expect(comp.contentEditorMode).toEqual('preview');
+      comp.setContentEditorMode('source');
+      expect(comp.contentEditorMode).toEqual('source');
+    });
+
+    it('Should keep the edited content when applied', () => {
+      comp.contentControl().setValue('<p>before</p>');
+      comp.openContentEditor(template);
+      comp.contentControl().setValue('<p>after</p>');
+      comp.applyContentEditor();
+      expect(modalRef.close).toHaveBeenCalled();
+      expect(comp.contentControl().value).toEqual('<p>after</p>');
+      expect(comp.contentControl().touched).toBe(true);
+    });
+
+    it('Should restore the original content when cancelled', () => {
+      comp.contentControl().setValue('<p>before</p>');
+      comp.openContentEditor(template);
+      comp.contentControl().setValue('<p>after</p>');
+      comp.cancelContentEditor();
+      expect(modalRef.dismiss).toHaveBeenCalled();
+      expect(comp.contentControl().value).toEqual('<p>before</p>');
     });
   });
 });

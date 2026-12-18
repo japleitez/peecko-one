@@ -2,8 +2,6 @@ import { Component, Input, OnInit, ViewChild } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocompleteModule, MatAutocompleteTrigger } from '@angular/material/autocomplete';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { Observable, tap } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
 import { resolveTypedSelection, selectionRequiredValidator } from 'app/shared/autocomplete/autocomplete-selection';
@@ -13,14 +11,13 @@ import { CoachArrayResponseType, CoachService } from '../service/coach.service';
 @Component({
   selector: 'jhi-coach-select',
   standalone: true,
-  imports: [AsyncPipe, ReactiveFormsModule, MatAutocompleteModule, MatFormFieldModule, MatInputModule],
+  imports: [AsyncPipe, ReactiveFormsModule, MatAutocompleteModule],
   templateUrl: './coach-select.component.html',
   styleUrl: './coach-select.component.scss',
-  // the global preserveWhitespaces option would keep the whitespace around <mat-error> inside @if as extra nodes,
-  // which stops mat-form-field from projecting the error into its error slot (NG8011)
-  preserveWhitespaces: false,
 })
 export class CoachSelectComponent implements OnInit {
+  /** id of the text input, referenced by the label */
+  @Input() inputId = 'field_coach';
   @Input() control: FormControl<ICoach | string | null> = new FormControl('');
   @Input() set disabled(value: boolean) {
     this.disableControl(value);

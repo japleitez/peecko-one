@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, TemplateRef } from '@angular/core';
 import { HttpResponse } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -16,9 +16,12 @@ import { ArticleService } from '../service/article.service';
 import { ARTICLE_ACCESS, ARTICLE_CONTENT_MAX_LENGTH, ArticleAccess, IArticle } from '../article.model';
 import { ArticleFormService, ArticleFormGroup } from './article-form.service';
 import { NgIf } from '@angular/common';
+import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { AgencySelectComponent } from '../../agency/agency-select/agency-select.component';
 import { ArticleCategorySelectComponent } from '../../article-category/article-category-select/article-category-select.component';
 import { CoachSelectComponent } from '../../coach/coach-select/coach-select.component';
+
+export type ContentEditorMode = 'source' | 'preview';
 
 @Component({
   standalone: true,
@@ -40,11 +43,15 @@ export class ArticleUpdateComponent implements OnInit {
   article: IArticle | null = null;
   languageValues: string[] = [];
   contentMaxLength = ARTICLE_CONTENT_MAX_LENGTH;
+  contentEditorMode: ContentEditorMode = 'source';
 
   articleCategoriesSharedCollection: IArticleCategory[] = [];
   coachesSharedCollection: ICoach[] = [];
 
   editForm: ArticleFormGroup = this.articleFormService.createArticleFormGroup(undefined, this.getArticleAccess());
+
+  private contentModalRef: NgbModalRef | null = null;
+  private contentBeforeEdit: string | null = null;
 
   constructor(
     protected articleService: ArticleService,
@@ -53,6 +60,7 @@ export class ArticleUpdateComponent implements OnInit {
     protected coachService: CoachService,
     protected languageService: LanguageService,
     protected activatedRoute: ActivatedRoute,
+    protected modalService: NgbModal,
   ) {}
 
   compareArticleCategory = (o1: IArticleCategory | null, o2: IArticleCategory | null): boolean =>
@@ -81,6 +89,49 @@ export class ArticleUpdateComponent implements OnInit {
    */
   contentPreview(): string {
     return this.editForm.get('content')?.value ?? '';
+  }
+
+  contentControl(): FormControl<string | null> {
+    return this.editForm.get('content') as FormControl<string | null>;
+  }
+
+  contentLength(): number {
+    return this.contentControl().value?.length ?? 0;
+  }
+
+  /**
+   * Opens the HTML content editor. The editor is bound to the same form control as before,
+   * so edits are applied live; "Cancel" restores the value the control had when the editor was opened.
+   */
+  openContentEditor(content: TemplateRef<unknown>): void {
+    this.contentBeforeEdit = this.contentControl().value;
+    this.contentEditorMode = 'source';
+    this.contentModalRef = this.modalService.open(content, {
+      size: 'xl',
+      scrollable: true,
+      backdrop: 'static',
+      keyboard: false,
+      ariaLabelledBy: 'article-content-editor-title',
+    });
+  }
+
+  setContentEditorMode(mode: ContentEditorMode): void {
+    this.contentEditorMode = mode;
+  }
+
+  applyContentEditor(): void {
+    this.contentControl().markAsTouched();
+    this.contentModalRef?.close();
+    this.contentModalRef = null;
+  }
+
+  cancelContentEditor(): void {
+    const control = this.contentControl();
+    if (control.value !== this.contentBeforeEdit) {
+      control.setValue(this.contentBeforeEdit);
+    }
+    this.contentModalRef?.dismiss();
+    this.contentModalRef = null;
   }
 
   save(): void {

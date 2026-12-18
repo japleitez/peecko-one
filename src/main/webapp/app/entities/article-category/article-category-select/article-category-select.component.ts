@@ -5,22 +5,19 @@ import { map, startWith } from 'rxjs/operators';
 import { resolveTypedSelection, selectionRequiredValidator } from 'app/shared/autocomplete/autocomplete-selection';
 import { AsyncPipe } from '@angular/common';
 import { MatAutocompleteModule, MatAutocompleteTrigger } from '@angular/material/autocomplete';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { ArticleCategoryService, CategoryArrayResponseType } from '../service/article-category.service';
 import { IArticleCategory } from '../article-category.model';
 
 @Component({
   selector: 'jhi-article-category-select',
   standalone: true,
-  imports: [AsyncPipe, ReactiveFormsModule, MatAutocompleteModule, MatFormFieldModule, MatInputModule],
+  imports: [AsyncPipe, ReactiveFormsModule, MatAutocompleteModule],
   templateUrl: './article-category-select.component.html',
   styleUrl: './article-category-select.component.scss',
-  // the global preserveWhitespaces option would keep the whitespace around <mat-error> inside @if as extra nodes,
-  // which stops mat-form-field from projecting the error into its error slot (NG8011)
-  preserveWhitespaces: false,
 })
 export class ArticleCategorySelectComponent implements OnInit {
+  /** id of the text input, referenced by the label */
+  @Input() inputId = 'field_article_category';
   @Input() control: FormControl<IArticleCategory | string | null> = new FormControl('');
   @Input() set disabled(value: boolean) {
     this.disableControl(value);
