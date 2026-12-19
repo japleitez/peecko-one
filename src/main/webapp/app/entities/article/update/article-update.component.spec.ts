@@ -262,6 +262,23 @@ describe('Article Management Update Component', () => {
       expect(comp.contentEditorMode).toEqual('source');
     });
 
+    it.each(['light', 'sepia', 'dark'] as const)('Should switch to the %s reader preview', theme => {
+      comp.setContentEditorMode(theme);
+      expect(comp.contentEditorMode).toEqual(theme);
+    });
+
+    it('Should give the reader previews the selected category and coach, ignoring text being typed', () => {
+      comp.categoryControl().setValue({ id: 1, title: 'Nutrition' });
+      comp.coachControl().setValue({ id: 2, name: 'Jonah Feld' });
+      expect(comp.previewCategory()).toEqual('Nutrition');
+      expect(comp.previewByline()).toEqual('Jonah Feld');
+
+      comp.categoryControl().setValue('Nut');
+      comp.coachControl().setValue('Jon');
+      expect(comp.previewCategory()).toBeNull();
+      expect(comp.previewByline()).toBeNull();
+    });
+
     it('Should keep the edited content when applied', () => {
       comp.contentControl().setValue('<p>before</p>');
       comp.openContentEditor(template);

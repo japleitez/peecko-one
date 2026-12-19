@@ -20,8 +20,9 @@ import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { AgencySelectComponent } from '../../agency/agency-select/agency-select.component';
 import { ArticleCategorySelectComponent } from '../../article-category/article-category-select/article-category-select.component';
 import { CoachSelectComponent } from '../../coach/coach-select/coach-select.component';
+import { ArticleReaderPreviewComponent, ReaderTheme } from '../article-reader-preview/article-reader-preview.component';
 
-export type ContentEditorMode = 'source' | 'preview';
+export type ContentEditorMode = 'source' | 'preview' | ReaderTheme;
 
 @Component({
   standalone: true,
@@ -35,6 +36,7 @@ export type ContentEditorMode = 'source' | 'preview';
     AgencySelectComponent,
     ArticleCategorySelectComponent,
     CoachSelectComponent,
+    ArticleReaderPreviewComponent,
   ],
 })
 export class ArticleUpdateComponent implements OnInit {
@@ -44,6 +46,11 @@ export class ArticleUpdateComponent implements OnInit {
   languageValues: string[] = [];
   contentMaxLength = ARTICLE_CONTENT_MAX_LENGTH;
   contentEditorMode: ContentEditorMode = 'source';
+  readonly readerThemes: { theme: ReaderTheme; label: string }[] = [
+    { theme: 'light', label: 'Light' },
+    { theme: 'sepia', label: 'Sepia' },
+    { theme: 'dark', label: 'Dark' },
+  ];
 
   articleCategoriesSharedCollection: IArticleCategory[] = [];
   coachesSharedCollection: ICoach[] = [];
@@ -89,6 +96,18 @@ export class ArticleUpdateComponent implements OnInit {
    */
   contentPreview(): string {
     return this.editForm.get('content')?.value ?? '';
+  }
+
+  /** Category title for the reader previews; the select holds plain text while the user is typing. */
+  previewCategory(): string | null {
+    const category = this.categoryControl().value;
+    return category && typeof category !== 'string' ? category.title ?? null : null;
+  }
+
+  /** Coach name for the reader previews; the select holds plain text while the user is typing. */
+  previewByline(): string | null {
+    const coach = this.coachControl().value;
+    return coach && typeof coach !== 'string' ? coach.name ?? null : null;
   }
 
   contentControl(): FormControl<string | null> {

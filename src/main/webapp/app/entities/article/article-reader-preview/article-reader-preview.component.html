@@ -1,0 +1,50 @@
+<div class="article-reader" [class]="'article-reader--' + theme" data-cy="readerPreview" [attr.data-theme]="theme">
+  <div class="article-reader__bar">{{ category }}</div>
+
+  <div class="article-reader__scroll" tabindex="0" role="region" aria-label="Article preview">
+    <div class="article-reader__hero">
+      @if (thumbnail && thumbnail !== failedThumbnail) {
+        <img [src]="thumbnail" alt="" (error)="onThumbnailError()" />
+      }
+    </div>
+
+    <div class="article-reader__page">
+      @if (category) {
+        <div class="article-reader__category">{{ category }}</div>
+      }
+      <div class="article-reader__title">{{ title || 'Untitled article' }}</div>
+      @if (byline || duration) {
+        <div class="article-reader__meta">
+          @if (byline) {
+            <span>{{ byline }}</span>
+          }
+          @if (byline && duration) {
+            <span aria-hidden="true">·</span>
+          }
+          @if (duration) {
+            <span>{{ duration }} min</span>
+          }
+        </div>
+      }
+      <hr class="article-reader__rule" />
+
+      <!-- [innerHTML] is sanitized by Angular's DomSanitizer, so the preview cannot execute injected markup -->
+      @if (content) {
+        <div class="article-reader__body" data-cy="readerPreviewBody" [innerHTML]="content"></div>
+      } @else {
+        <div class="article-reader__meta" data-cy="readerPreviewBody">Nothing to preview yet.</div>
+      }
+    </div>
+  </div>
+
+  @if (hasAudio) {
+    <div class="article-reader__footer">
+      <div class="article-reader__listen">
+        <span aria-hidden="true">▶</span> Listen
+        @if (duration) {
+          · {{ duration }} min narration
+        }
+      </div>
+    </div>
+  }
+</div>

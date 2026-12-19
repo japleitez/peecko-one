@@ -298,6 +298,19 @@
       >
         <fa-icon icon="eye"></fa-icon>&nbsp;<span>Preview</span>
       </button>
+      @for (reader of readerThemes; track reader.theme) {
+        <button
+          type="button"
+          class="btn"
+          [attr.data-cy]="'contentMode' + reader.label"
+          [class.btn-primary]="contentEditorMode === reader.theme"
+          [class.btn-outline-primary]="contentEditorMode !== reader.theme"
+          [attr.aria-pressed]="contentEditorMode === reader.theme"
+          (click)="setContentEditorMode(reader.theme)"
+        >
+          <fa-icon icon="book"></fa-icon>&nbsp;<span>{{ reader.label }}</span>
+        </button>
+      }
     </div>
 
     @if (contentEditorMode === 'source') {
@@ -327,13 +340,24 @@
           </div>
         }
       </div>
-    } @else {
+    } @else if (contentEditorMode === 'preview') {
       <!-- [innerHTML] is sanitized by Angular's DomSanitizer, so the preview cannot execute injected markup -->
       @if (contentLength() > 0) {
         <div class="article-content" data-cy="contentPreview" [innerHTML]="contentPreview()"></div>
       } @else {
         <div class="article-content text-muted" data-cy="contentPreview">Nothing to preview yet.</div>
       }
+    } @else {
+      <jhi-article-reader-preview
+        [theme]="contentEditorMode"
+        [title]="editForm.controls.title.value"
+        [category]="previewCategory()"
+        [byline]="previewByline()"
+        [duration]="editForm.controls.duration.value"
+        [thumbnail]="editForm.controls.thumbnail.value"
+        [hasAudio]="!!editForm.controls.audioUrl.value"
+        [content]="contentPreview()"
+      ></jhi-article-reader-preview>
     }
   </div>
 
