@@ -123,11 +123,25 @@
                 <td>{{ contact.phone }}</td>
                 <td class="text-end">
                   <div class="btn-group">
-                    <button type="button" class="btn btn-primary btn-sm" data-cy="editContact" (click)="edit(contact)">
-                      <fa-icon icon="pencil-alt"></fa-icon>&nbsp;<span>Edit</span>
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-sm"
+                      data-cy="editContact"
+                      title="Edit"
+                      aria-label="Edit"
+                      (click)="edit(contact)"
+                    >
+                      <fa-icon icon="pencil-alt"></fa-icon>
                     </button>
-                    <button type="button" class="btn btn-danger btn-sm" data-cy="deleteContact" (click)="delete(contact)">
-                      <fa-icon icon="times"></fa-icon>&nbsp;<span>Delete</span>
+                    <button
+                      type="button"
+                      class="btn btn-danger btn-sm"
+                      data-cy="deleteContact"
+                      title="Delete"
+                      aria-label="Delete"
+                      (click)="delete(contact)"
+                    >
+                      <fa-icon icon="times"></fa-icon>
                     </button>
                   </div>
                 </td>
