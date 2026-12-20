@@ -44,6 +44,9 @@ module.exports = async (config, options, targetOptions) => {
           proxy: {
             target: `http${tls ? 's' : ''}://localhost:${targetOptions.target === 'serve' ? '4200' : '8080'}`,
             ws: true,
+            // http-proxy has no error handler on the browser socket until the upgrade completes,
+            // so a tab disconnecting mid-handshake would crash the dev server with ECONNRESET
+            proxyReqWs: [(proxyReq, req, socket) => socket.on('error', () => proxyReq.destroy())],
             proxyOptions: {
               changeOrigin: false, //pass the Host header to the backend unchanged  https://github.com/Browsersync/browser-sync/issues/430
             },
