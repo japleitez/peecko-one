@@ -1,0 +1,150 @@
+/* ==========================================================================
+Graphite dark theme
+Colors come from the tokens in _bootstrap-variables.scss, so change them there.
+This file only covers what Bootstrap's variables cannot express.
+========================================================================== */
+
+:root {
+  --graphite-surface: #{$graphite-surface};
+  --graphite-raised: #{$graphite-raised};
+  --graphite-field: #{$graphite-field};
+  --graphite-line: #{$graphite-line};
+  --graphite-border: #{$graphite-border};
+  --graphite-text: #{$graphite-text};
+  --graphite-muted: #{$graphite-muted};
+  --graphite-accent: #{$graphite-accent};
+  --graphite-on-accent: #{$graphite-on-accent};
+  --graphite-gain: #{$graphite-gain};
+  --graphite-loss: #{$graphite-loss};
+  --graphite-warn: #{$graphite-warn};
+}
+
+::selection {
+  background: $graphite-accent;
+  color: $graphite-on-accent;
+}
+
+:focus-visible {
+  outline-color: $graphite-accent;
+}
+
+/* == navigation ==*/
+.navbar.bg-dark {
+  border-bottom: 1px solid $graphite-line;
+
+  .nav-item.active > .nav-link {
+    box-shadow: inset 0 -2px 0 $graphite-accent;
+  }
+}
+
+.jh-card {
+  border: 1px solid $graphite-line;
+}
+
+/* == neutral buttons: outlined, so the primary action stands out ==*/
+.btn-info,
+.btn-secondary,
+.btn-outline-secondary {
+  --bs-btn-color: #{$graphite-text};
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: #{$graphite-border};
+  --bs-btn-hover-color: #{$graphite-text};
+  --bs-btn-hover-bg: #{$graphite-raised};
+  --bs-btn-hover-border-color: #{$graphite-text};
+  --bs-btn-active-color: #{$graphite-text};
+  --bs-btn-active-bg: #{$graphite-raised};
+  --bs-btn-active-border-color: #{$graphite-accent};
+  --bs-btn-disabled-color: #{$graphite-muted};
+  --bs-btn-disabled-bg: transparent;
+  --bs-btn-disabled-border-color: #{$graphite-line};
+}
+
+/* == form controls ==*/
+input.form-text,
+select.form-text {
+  padding: 0.25rem 0.5rem;
+  background-color: $graphite-field;
+  border: 1px solid $graphite-border;
+  border-radius: $border-radius;
+  color: $graphite-text;
+}
+
+input,
+select,
+textarea {
+  accent-color: $graphite-accent;
+
+  &::placeholder {
+    color: $graphite-muted;
+    opacity: 1;
+  }
+}
+
+option {
+  background-color: $graphite-raised;
+  color: $graphite-text;
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  border-color: $graphite-line;
+  color: $graphite-muted;
+}
+
+.form-control[readonly],
+.form-control-read {
+  border-style: dashed;
+}
+
+/* == badges and alerts: outlined in their tone ==*/
+.badge {
+  border: 1px solid currentColor;
+  font-weight: 500;
+}
+
+@each $name, $tone in $theme-colors {
+  .badge.bg-#{$name} {
+    background-color: transparent !important;
+    color: if($name == 'secondary' or $name == 'dark', $graphite-muted, $tone);
+  }
+}
+
+@each $name, $tone in (success: $graphite-gain, danger: $graphite-loss, warning: $graphite-warn, info: $graphite-accent) {
+  .alert-#{$name} {
+    --bs-alert-color: #{$graphite-text};
+    --bs-alert-bg: #{$graphite-raised};
+    --bs-alert-border-color: #{$tone};
+    --bs-alert-link-color: #{$tone};
+  }
+}
+
+/* == date picker: the selected day has an accent background ==*/
+[ngbDatepickerDayView].bg-primary.text-white {
+  color: $graphite-on-accent !important;
+}
+
+/* == Angular Material (autocomplete fields and dialogs) ==*/
+html {
+  --mat-autocomplete-background-color: #{$graphite-raised};
+  --mat-option-label-text-color: #{$graphite-text};
+  --mat-option-selected-state-label-text-color: #{$graphite-accent};
+  --mdc-dialog-container-color: #{$graphite-raised};
+  --mdc-dialog-subhead-color: #{$graphite-text};
+  --mdc-dialog-supporting-text-color: #{$graphite-text};
+}
+
+.mat-mdc-form-field {
+  --mdc-filled-text-field-container-color: #{$graphite-field};
+  --mdc-filled-text-field-disabled-container-color: #{$graphite-surface};
+  --mdc-filled-text-field-input-text-color: #{$graphite-text};
+  --mdc-filled-text-field-caret-color: #{$graphite-accent};
+  --mdc-filled-text-field-label-text-color: #{$graphite-muted};
+  --mdc-filled-text-field-hover-label-text-color: #{$graphite-text};
+  --mdc-filled-text-field-focus-label-text-color: #{$graphite-accent};
+  --mdc-filled-text-field-active-indicator-color: #{$graphite-border};
+  --mdc-filled-text-field-hover-active-indicator-color: #{$graphite-text};
+  --mdc-filled-text-field-focus-active-indicator-color: #{$graphite-accent};
+  --mdc-filled-text-field-error-label-text-color: #{$graphite-loss};
+  --mdc-filled-text-field-error-active-indicator-color: #{$graphite-loss};
+  --mat-form-field-error-text-color: #{$graphite-loss};
+}

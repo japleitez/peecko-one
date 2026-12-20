@@ -2,28 +2,19 @@
 @import 'bootstrap/scss/functions';
 @import 'bootstrap/scss/variables';
 @import 'peecko';
-@import '~@angular/material/prebuilt-themes/deeppurple-amber.css';
+@import '~@angular/material/prebuilt-themes/purple-green.css';
 
 /* ==============================================================
 Bootstrap tweaks
 ===============================================================*/
 
-body,
-h1,
-h2,
-h3,
-h4 {
-  font-weight: 300;
-}
-
-/* Increase contrast of links to get 100% on Lighthouse Accessibility Audit. Override this color if you want to change the link color, or use a Bootswatch theme */
 a {
-  color: #533f03;
-  font-weight: bold;
+  color: $graphite-accent;
+  font-weight: 500;
 }
 
 a:hover {
-  color: #533f03;
+  color: $graphite-text;
 }
 
 /* override hover color for dropdown-item forced by bootstrap to all a:not([href]):not([tabindex]) elements in _reboot.scss */
@@ -62,11 +53,11 @@ Generic styles
 /* Error highlight on input fields */
 .ng-valid[required],
 .ng-valid.required {
-  border-left: 5px solid green;
+  border-left: 5px solid $graphite-gain;
 }
 
 .ng-invalid:not(form) {
-  border-left: 5px solid red;
+  border-left: 5px solid $graphite-loss;
 }
 
 /* other generic styles */
@@ -78,8 +69,8 @@ Generic styles
 }
 
 .error {
-  color: white;
-  background-color: red;
+  color: $graphite-on-accent;
+  background-color: $graphite-loss;
 }
 
 .pad {
@@ -115,10 +106,6 @@ Generic styles
   word-break: break-all;
 }
 
-.form-control {
-  background-color: #fff;
-}
-
 .form-control-read {
   display: block;
   width: 100%;
@@ -128,13 +115,13 @@ Generic styles
   line-height: $input-line-height;
   color: $input-color;
   appearance: none;
-  background-color: burlywood;
+  background-color: $graphite-raised;
   background-clip: padding-box;
   border: $input-border-width solid $input-border-color;
 }
 
 .readonly {
-  background-color: #eee;
+  background-color: $graphite-raised;
   opacity: 1;
 }
 
@@ -143,7 +130,7 @@ Generic styles
   display: block;
   width: 100%;
   padding: $input-padding-y $input-padding-x;
-  background-color: #fff;
+  background-color: $graphite-field;
   border: $input-border-width solid $input-border-color;
   overflow-wrap: break-word;
 
@@ -162,7 +149,7 @@ Generic styles
 }
 
 .footer {
-  border-top: 1px solid rgba(0, 0, 0, 0.125);
+  border-top: 1px solid $graphite-line;
 }
 
 .hand,
@@ -242,7 +229,7 @@ entity detail page css
       padding: 0.5em 0;
     }
     dd {
-      border-bottom: 1px solid #eee;
+      border-bottom: 1px solid $graphite-line;
       padding: 0.5em 0;
       margin-left: 0;
     }
@@ -291,4 +278,6 @@ angular-cli removes postcss-rtl processed inline css, processed rules must be ad
     }
   }
 }
+@import 'graphite';
+
 /* jhipster-needle-scss-add-main JHipster will add new css style */

@@ -18,20 +18,20 @@
 
 /* == to highlight cells in tables that can be copy to the clipboard ==*/
 td span {
-  color: olivedrab !important;
+  color: $graphite-gain !important;
 }
 
 td:hover span {
-  color: #dc3545 !important;
+  color: $graphite-loss !important;
 }
 
 /* == titles and section headings of the create/edit forms ==*/
 form[name='editForm'] {
   h2 {
-    color: #00334d;
+    color: $graphite-text;
   }
 
   legend {
-    color: #004466;
+    color: $graphite-accent;
   }
 }
