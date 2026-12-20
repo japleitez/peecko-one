@@ -1,117 +1,157 @@
-<jhi-alert-error></jhi-alert-error>
+<div class="d-flex justify-content-center">
+  <div class="col-8">
+    <form name="editForm" role="form" novalidate (ngSubmit)="save()" [formGroup]="editForm">
+      <h2 id="jhi-aps-order-heading" data-cy="ApsOrderCreateUpdateHeading">Aps Order</h2>
 
-<form name="editForm" role="form" novalidate (ngSubmit)="save()" [formGroup]="editForm">
-  <h2 id="jhi-aps-order-heading" data-cy="ApsOrderCreateUpdateHeading">Aps Order</h2>
+      <div>
+        <jhi-alert-error></jhi-alert-error>
 
-  <div class="d-flex justify-content-center">
-    <!-- left form -->
-    <div class="col-3 child-inline">
-      <div class="mb-3" *ngIf="ua.plan.visible">
-        @if (apsOrder?.apsPlan) {
-          <label class="form-label">Aps Plan</label>
-          <input type="text" class="form-control-read" value="{{ apsOrder?.apsPlan?.contract }}" [readonly]="true" />
-        } @else {
-          <jhi-aps-plan-select [control]="apsPlanControl()" [required]="false" [cl]="'w-100'" id="field_customer"></jhi-aps-plan-select>
-        }
-      </div>
+        <!-- Sections in two columns on large screens (stacked on smaller ones) -->
+        <div class="row">
+          <!-- General Information -->
+          <fieldset
+            class="col-lg-6 mb-4"
+            data-cy="sectionGeneral"
+            *ngIf="ua.plan.visible || ua.period.visible || ua.license.visible || ua.id.visible"
+          >
+            <legend class="fs-5 border-bottom pb-2 mb-3">General Information</legend>
 
-      <div class="mb-3" *ngIf="ua.period.visible">
-        <label class="form-label" for="field_period">Period</label>
-        <input type="number" class="form-control" name="period" id="field_period" data-cy="period" formControlName="period" />
-        @if (editForm.get('period')!.invalid && (editForm.get('period')!.dirty || editForm.get('period')!.touched)) {
-          <div>
-            @if (editForm.get('period')?.errors?.required) {
-              <small class="form-text text-danger">This field is required.</small>
-            }
-            <small class="form-text text-danger" [hidden]="!editForm.get('period')?.errors?.number">This field should be a number.</small>
-          </div>
-        }
-      </div>
+            <div class="mb-3" *ngIf="ua.plan.visible">
+              @if (apsOrder?.apsPlan) {
+                <label class="form-label">Aps Plan</label>
+                <input type="text" class="form-control-read" value="{{ apsOrder?.apsPlan?.contract }}" [readonly]="true" />
+              } @else {
+                <jhi-aps-plan-select
+                  [control]="apsPlanControl()"
+                  [required]="false"
+                  [cl]="'w-100'"
+                  id="field_customer"
+                ></jhi-aps-plan-select>
+              }
+            </div>
 
-      <div class="mb-3" *ngIf="ua.license.visible">
-        <label class="form-label" for="field_license">License</label>
-        <input type="text" class="form-control" name="license" id="field_license" data-cy="license" formControlName="license" />
-        @if (editForm.get('license')!.invalid && (editForm.get('license')!.dirty || editForm.get('license')!.touched)) {
-          <div>
-            @if (editForm.get('license')?.errors?.required) {
-              <small class="form-text text-danger">This field is required.</small>
-            }
-          </div>
-        }
-      </div>
+            <div class="row">
+              <div class="col-md-6 mb-3" *ngIf="ua.period.visible">
+                <label class="form-label" for="field_period">Period</label>
+                <input type="number" class="form-control" name="period" id="field_period" data-cy="period" formControlName="period" />
+                @if (editForm.get('period')!.invalid && (editForm.get('period')!.dirty || editForm.get('period')!.touched)) {
+                  <div>
+                    @if (editForm.get('period')?.errors?.required) {
+                      <small class="form-text text-danger">This field is required.</small>
+                    }
+                    <small class="form-text text-danger" [hidden]="!editForm.get('period')?.errors?.number"
+                      >This field should be a number.</small
+                    >
+                  </div>
+                }
+              </div>
 
-      <div class="mb-3" *ngIf="ua.invoiceNumber.visible">
-        <label class="form-label" for="field_invoiceNumber">Invoice Number</label>
-        <input
-          type="text"
-          class="form-control"
-          name="invoiceNumber"
-          id="field_invoiceNumber"
-          data-cy="invoiceNumber"
-          formControlName="invoiceNumber"
-          [readonly]="true"
-        />
-      </div>
-    </div>
+              <div class="col-md-6 mb-3" *ngIf="ua.license.visible">
+                <label class="form-label" for="field_license">License</label>
+                <input type="text" class="form-control" name="license" id="field_license" data-cy="license" formControlName="license" />
+                @if (editForm.get('license')!.invalid && (editForm.get('license')!.dirty || editForm.get('license')!.touched)) {
+                  <div>
+                    @if (editForm.get('license')?.errors?.required) {
+                      <small class="form-text text-danger">This field is required.</small>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
 
-    <!-- right form -->
-    <div class="col-3 child-inline">
-      <div class="mb-3" *ngIf="ua.numberOfUsers.visible">
-        <label class="form-label" for="field_numberOfUsers">Number Of Users</label>
-        <input
-          type="number"
-          class="form-control"
-          name="numberOfUsers"
-          id="field_numberOfUsers"
-          data-cy="numberOfUsers"
-          formControlName="numberOfUsers"
-        />
-        @if (editForm.get('numberOfUsers')!.invalid && (editForm.get('numberOfUsers')!.dirty || editForm.get('numberOfUsers')!.touched)) {
-          <div>
-            @if (editForm.get('numberOfUsers')?.errors?.required) {
-              <small class="form-text text-danger">This field is required.</small>
-            }
-            <small class="form-text text-danger" [hidden]="!editForm.get('numberOfUsers')?.errors?.number"
-              >This field should be a number.</small
-            >
-          </div>
-        }
-      </div>
+            <div class="mb-3" *ngIf="ua.id.visible">
+              <label class="form-label" for="field_id">Aps Order ID</label>
+              <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
+            </div>
+          </fieldset>
 
-      <div class="mb-3" *ngIf="ua.unitPrice.visible">
-        <label class="form-label" for="field_unitPrice">Unit Price</label>
-        <input type="number" class="form-control" name="unitPrice" id="field_unitPrice" data-cy="unitPrice" formControlName="unitPrice" />
-        @if (editForm.get('unitPrice')!.invalid && (editForm.get('unitPrice')!.dirty || editForm.get('unitPrice')!.touched)) {
-          <div>
-            @if (editForm.get('unitPrice')?.errors?.required) {
-              <small class="form-text text-danger">This field is required.</small>
-            }
-            <small class="form-text text-danger" [hidden]="!editForm.get('unitPrice')?.errors?.number"
-              >This field should be a number.</small
-            >
-          </div>
-        }
-      </div>
+          <!-- Billing -->
+          <fieldset
+            class="col-lg-6 mb-4"
+            data-cy="sectionBilling"
+            *ngIf="ua.numberOfUsers.visible || ua.unitPrice.visible || ua.vatRate.visible || ua.invoiceNumber.visible"
+          >
+            <legend class="fs-5 border-bottom pb-2 mb-3">Billing</legend>
 
-      <div class="mb-3" *ngIf="ua.vatRate.visible">
-        <label class="form-label" for="field_vatRate">Vat Rate</label>
-        <input type="number" class="form-control" name="vatRate" id="field_vatRate" data-cy="vatRate" formControlName="vatRate" />
-        @if (editForm.get('vatRate')!.invalid && (editForm.get('vatRate')!.dirty || editForm.get('vatRate')!.touched)) {
-          <div>
-            @if (editForm.get('vatRate')?.errors?.required) {
-              <small class="form-text text-danger">This field is required.</small>
-            }
-            <small class="form-text text-danger" [hidden]="!editForm.get('vatRate')?.errors?.number">This field should be a number.</small>
-          </div>
-        }
-      </div>
-    </div>
+            <div class="row">
+              <div class="col-md-6 mb-3" *ngIf="ua.numberOfUsers.visible">
+                <label class="form-label" for="field_numberOfUsers">Number Of Users</label>
+                <input
+                  type="number"
+                  class="form-control"
+                  name="numberOfUsers"
+                  id="field_numberOfUsers"
+                  data-cy="numberOfUsers"
+                  formControlName="numberOfUsers"
+                />
+                @if (
+                  editForm.get('numberOfUsers')!.invalid && (editForm.get('numberOfUsers')!.dirty || editForm.get('numberOfUsers')!.touched)
+                ) {
+                  <div>
+                    @if (editForm.get('numberOfUsers')?.errors?.required) {
+                      <small class="form-text text-danger">This field is required.</small>
+                    }
+                    <small class="form-text text-danger" [hidden]="!editForm.get('numberOfUsers')?.errors?.number"
+                      >This field should be a number.</small
+                    >
+                  </div>
+                }
+              </div>
 
-    <!-- 3rd panel -->
-    <div class="col-2 child-inline">
-      <div class="mb-3" *ngIf="ua.id.visible">
-        <label class="form-label" for="field_id">Aps Order ID</label>
-        <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
+              <div class="col-md-6 mb-3" *ngIf="ua.unitPrice.visible">
+                <label class="form-label" for="field_unitPrice">Unit Price</label>
+                <input
+                  type="number"
+                  class="form-control"
+                  name="unitPrice"
+                  id="field_unitPrice"
+                  data-cy="unitPrice"
+                  formControlName="unitPrice"
+                />
+                @if (editForm.get('unitPrice')!.invalid && (editForm.get('unitPrice')!.dirty || editForm.get('unitPrice')!.touched)) {
+                  <div>
+                    @if (editForm.get('unitPrice')?.errors?.required) {
+                      <small class="form-text text-danger">This field is required.</small>
+                    }
+                    <small class="form-text text-danger" [hidden]="!editForm.get('unitPrice')?.errors?.number"
+                      >This field should be a number.</small
+                    >
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3" *ngIf="ua.vatRate.visible">
+                <label class="form-label" for="field_vatRate">Vat Rate</label>
+                <input type="number" class="form-control" name="vatRate" id="field_vatRate" data-cy="vatRate" formControlName="vatRate" />
+                @if (editForm.get('vatRate')!.invalid && (editForm.get('vatRate')!.dirty || editForm.get('vatRate')!.touched)) {
+                  <div>
+                    @if (editForm.get('vatRate')?.errors?.required) {
+                      <small class="form-text text-danger">This field is required.</small>
+                    }
+                    <small class="form-text text-danger" [hidden]="!editForm.get('vatRate')?.errors?.number"
+                      >This field should be a number.</small
+                    >
+                  </div>
+                }
+              </div>
+
+              <div class="col-md-6 mb-3" *ngIf="ua.invoiceNumber.visible">
+                <label class="form-label" for="field_invoiceNumber">Invoice Number</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  name="invoiceNumber"
+                  id="field_invoiceNumber"
+                  data-cy="invoiceNumber"
+                  formControlName="invoiceNumber"
+                  [readonly]="true"
+                />
+              </div>
+            </div>
+          </fieldset>
+        </div>
       </div>
 
       <div>
@@ -129,6 +169,6 @@
           <fa-icon icon="save"></fa-icon>&nbsp;<span>Save</span>
         </button>
       </div>
-    </div>
+    </form>
   </div>
-</form>
+</div>
