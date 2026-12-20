@@ -7,7 +7,7 @@
 
         <!-- Three columns on extra large screens, two on large ones with the contacts below, stacked on smaller ones -->
         <div class="row">
-          <div class="col-xl-8">
+          <div class="col-xl-10">
             <div class="row">
               <!-- General Information -->
               <fieldset
@@ -260,7 +260,7 @@
           </div>
 
           <!-- Contacts (third column; edited and saved in a popup) -->
-          <fieldset class="col-xl-4 mb-4" data-cy="sectionContacts" *ngIf="ua.contacts.visible">
+          <fieldset class="col-xl-2 mb-4" data-cy="sectionContacts" *ngIf="ua.contacts.visible">
             <legend class="fs-5 border-bottom pb-2 mb-3">Contacts</legend>
 
             @if (customer) {
