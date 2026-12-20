@@ -6,138 +6,179 @@
       <div>
         <jhi-alert-error></jhi-alert-error>
 
-        @if (editForm.controls.id.value !== null) {
-          <div class="mb-3" *ngIf="ua.id.visible">
-            <label class="form-label" for="field_id">ID</label>
-            <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
-          </div>
-        }
+        <!-- Sections in two columns on large screens (stacked on smaller ones) -->
+        <div class="row">
+          <!-- General Information -->
+          <fieldset
+            class="col-lg-6 mb-4"
+            data-cy="sectionGeneral"
+            *ngIf="ua.customer.visible || ua.country.visible || ua.index.visible || ua.id.visible"
+          >
+            <legend class="fs-5 border-bottom pb-2 mb-3">General Information</legend>
 
-        <div class="mb-3" *ngIf="ua.customer.visible">
-          <div class="d-flex align-items-center gap-2">
-            <jhi-customer-selector
-              [control]="customerControl()"
-              [required]="false"
-              [cl]="'w-100'"
-              id="field_customer"
-            ></jhi-customer-selector>
-            @if (customerControl().value) {
-              <button type="button" class="btn btn-outline-secondary btn-sm" (click)="customerControl().setValue(null)">Clear</button>
+            <div class="mb-3" *ngIf="ua.customer.visible">
+              <div class="d-flex align-items-center gap-2">
+                <jhi-customer-selector
+                  [control]="customerControl()"
+                  [required]="false"
+                  [cl]="'w-100'"
+                  id="field_customer"
+                ></jhi-customer-selector>
+                @if (customerControl().value) {
+                  <button type="button" class="btn btn-outline-secondary btn-sm" (click)="customerControl().setValue(null)">Clear</button>
+                }
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3" *ngIf="ua.country.visible">
+                <label class="form-label" for="field_country">Country</label>
+                <input type="text" class="form-control" name="country" id="field_country" data-cy="country" formControlName="country" />
+                @if (editForm.get('country')!.invalid && (editForm.get('country')!.dirty || editForm.get('country')!.touched)) {
+                  <div>
+                    @if (editForm.get('country')?.errors?.required) {
+                      <small class="form-text text-danger">This field is required.</small>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="col-md-6 mb-3" *ngIf="ua.index.visible">
+                <label class="form-label" for="field_index">Index</label>
+                <input type="number" class="form-control" name="index" id="field_index" data-cy="index" formControlName="index" />
+                @if (editForm.get('index')!.invalid && (editForm.get('index')!.dirty || editForm.get('index')!.touched)) {
+                  <div>
+                    @if (editForm.get('index')?.errors?.required) {
+                      <small class="form-text text-danger">This field is required.</small>
+                    }
+                    <small class="form-text text-danger" [hidden]="!editForm.get('index')?.errors?.number"
+                      >This field should be a number.</small
+                    >
+                  </div>
+                }
+              </div>
+            </div>
+
+            @if (editForm.controls.id.value !== null) {
+              <div class="mb-3" *ngIf="ua.id.visible">
+                <label class="form-label" for="field_id">ID</label>
+                <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
+              </div>
             }
+          </fieldset>
+
+          <div class="col-lg-6">
+            <!-- Quantity Range -->
+            <fieldset class="mb-4" data-cy="sectionQuantity" *ngIf="ua.minQuantity.visible || ua.maxQuantity.visible">
+              <legend class="fs-5 border-bottom pb-2 mb-3">Quantity Range</legend>
+
+              <div class="row">
+                <div class="col-md-6 mb-3" *ngIf="ua.minQuantity.visible">
+                  <label class="form-label" for="field_minQuantity">Min Quantity</label>
+                  <input
+                    type="number"
+                    class="form-control"
+                    name="minQuantity"
+                    id="field_minQuantity"
+                    data-cy="minQuantity"
+                    formControlName="minQuantity"
+                  />
+                  @if (
+                    editForm.get('minQuantity')!.invalid && (editForm.get('minQuantity')!.dirty || editForm.get('minQuantity')!.touched)
+                  ) {
+                    <div>
+                      @if (editForm.get('minQuantity')?.errors?.required) {
+                        <small class="form-text text-danger">This field is required.</small>
+                      }
+                      <small class="form-text text-danger" [hidden]="!editForm.get('minQuantity')?.errors?.number"
+                        >This field should be a number.</small
+                      >
+                    </div>
+                  }
+                </div>
+
+                <div class="col-md-6 mb-3" *ngIf="ua.maxQuantity.visible">
+                  <label class="form-label" for="field_maxQuantity">Max Quantity</label>
+                  <input
+                    type="number"
+                    class="form-control"
+                    name="maxQuantity"
+                    id="field_maxQuantity"
+                    data-cy="maxQuantity"
+                    formControlName="maxQuantity"
+                  />
+                  @if (
+                    editForm.get('maxQuantity')!.invalid && (editForm.get('maxQuantity')!.dirty || editForm.get('maxQuantity')!.touched)
+                  ) {
+                    <div>
+                      @if (editForm.get('maxQuantity')?.errors?.required) {
+                        <small class="form-text text-danger">This field is required.</small>
+                      }
+                      <small class="form-text text-danger" [hidden]="!editForm.get('maxQuantity')?.errors?.number"
+                        >This field should be a number.</small
+                      >
+                    </div>
+                  }
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- Prices -->
+            <fieldset class="mb-4" data-cy="sectionPrices" *ngIf="ua.fitnessPrice.visible || ua.wellnessPrice.visible">
+              <legend class="fs-5 border-bottom pb-2 mb-3">Prices</legend>
+
+              <div class="row">
+                <div class="col-md-6 mb-3" *ngIf="ua.fitnessPrice.visible">
+                  <label class="form-label" for="field_fitnessPrice">Fitness Price</label>
+                  <input
+                    type="number"
+                    class="form-control"
+                    name="fitnessPrice"
+                    id="field_fitnessPrice"
+                    data-cy="fitnessPrice"
+                    formControlName="fitnessPrice"
+                  />
+                  @if (
+                    editForm.get('fitnessPrice')!.invalid && (editForm.get('fitnessPrice')!.dirty || editForm.get('fitnessPrice')!.touched)
+                  ) {
+                    <div>
+                      @if (editForm.get('fitnessPrice')?.errors?.required) {
+                        <small class="form-text text-danger">This field is required.</small>
+                      }
+                      <small class="form-text text-danger" [hidden]="!editForm.get('unitPrice')?.errors?.number"
+                        >This field should be a number.</small
+                      >
+                    </div>
+                  }
+                </div>
+
+                <div class="col-md-6 mb-3" *ngIf="ua.wellnessPrice.visible">
+                  <label class="form-label" for="field_wellnessPrice">Wellness Price</label>
+                  <input
+                    type="number"
+                    class="form-control"
+                    name="wellnessPrice"
+                    id="field_wellnessPrice"
+                    data-cy="wellnessPrice"
+                    formControlName="wellnessPrice"
+                  />
+                  @if (
+                    editForm.get('wellnessPrice')!.invalid &&
+                    (editForm.get('wellnessPrice')!.dirty || editForm.get('wellnessPrice')!.touched)
+                  ) {
+                    <div>
+                      @if (editForm.get('wellnessPrice')?.errors?.required) {
+                        <small class="form-text text-danger">This field is required.</small>
+                      }
+                      <small class="form-text text-danger" [hidden]="!editForm.get('wellnessPrice')?.errors?.number"
+                        >This field should be a number.</small
+                      >
+                    </div>
+                  }
+                </div>
+              </div>
+            </fieldset>
           </div>
-        </div>
-
-        <div class="mb-3" *ngIf="ua.country.visible">
-          <label class="form-label" for="field_country">Country</label>
-          <input type="text" class="form-control" name="country" id="field_country" data-cy="country" formControlName="country" />
-          @if (editForm.get('country')!.invalid && (editForm.get('country')!.dirty || editForm.get('country')!.touched)) {
-            <div>
-              @if (editForm.get('country')?.errors?.required) {
-                <small class="form-text text-danger">This field is required.</small>
-              }
-            </div>
-          }
-        </div>
-
-        <div class="mb-3" *ngIf="ua.index.visible">
-          <label class="form-label" for="field_index">Index</label>
-          <input type="number" class="form-control" name="index" id="field_index" data-cy="index" formControlName="index" />
-          @if (editForm.get('index')!.invalid && (editForm.get('index')!.dirty || editForm.get('index')!.touched)) {
-            <div>
-              @if (editForm.get('index')?.errors?.required) {
-                <small class="form-text text-danger">This field is required.</small>
-              }
-              <small class="form-text text-danger" [hidden]="!editForm.get('index')?.errors?.number">This field should be a number.</small>
-            </div>
-          }
-        </div>
-
-        <div class="mb-3" *ngIf="ua.minQuantity.visible">
-          <label class="form-label" for="field_minQuantity">Min Quantity</label>
-          <input
-            type="number"
-            class="form-control"
-            name="minQuantity"
-            id="field_minQuantity"
-            data-cy="minQuantity"
-            formControlName="minQuantity"
-          />
-          @if (editForm.get('minQuantity')!.invalid && (editForm.get('minQuantity')!.dirty || editForm.get('minQuantity')!.touched)) {
-            <div>
-              @if (editForm.get('minQuantity')?.errors?.required) {
-                <small class="form-text text-danger">This field is required.</small>
-              }
-              <small class="form-text text-danger" [hidden]="!editForm.get('minQuantity')?.errors?.number"
-                >This field should be a number.</small
-              >
-            </div>
-          }
-        </div>
-
-        <div class="mb-3" *ngIf="ua.maxQuantity.visible">
-          <label class="form-label" for="field_maxQuantity">Max Quantity</label>
-          <input
-            type="number"
-            class="form-control"
-            name="maxQuantity"
-            id="field_maxQuantity"
-            data-cy="maxQuantity"
-            formControlName="maxQuantity"
-          />
-          @if (editForm.get('maxQuantity')!.invalid && (editForm.get('maxQuantity')!.dirty || editForm.get('maxQuantity')!.touched)) {
-            <div>
-              @if (editForm.get('maxQuantity')?.errors?.required) {
-                <small class="form-text text-danger">This field is required.</small>
-              }
-              <small class="form-text text-danger" [hidden]="!editForm.get('maxQuantity')?.errors?.number"
-                >This field should be a number.</small
-              >
-            </div>
-          }
-        </div>
-
-        <div class="mb-3" *ngIf="ua.fitnessPrice.visible">
-          <label class="form-label" for="field_fitnessPrice">Fitness Price</label>
-          <input
-            type="number"
-            class="form-control"
-            name="fitnessPrice"
-            id="field_fitnessPrice"
-            data-cy="fitnessPrice"
-            formControlName="fitnessPrice"
-          />
-          @if (editForm.get('fitnessPrice')!.invalid && (editForm.get('fitnessPrice')!.dirty || editForm.get('fitnessPrice')!.touched)) {
-            <div>
-              @if (editForm.get('fitnessPrice')?.errors?.required) {
-                <small class="form-text text-danger">This field is required.</small>
-              }
-              <small class="form-text text-danger" [hidden]="!editForm.get('unitPrice')?.errors?.number"
-                >This field should be a number.</small
-              >
-            </div>
-          }
-        </div>
-
-        <div class="mb-3" *ngIf="ua.wellnessPrice.visible">
-          <label class="form-label" for="field_wellnessPrice">Wellness Price</label>
-          <input
-            type="number"
-            class="form-control"
-            name="wellnessPrice"
-            id="field_wellnessPrice"
-            data-cy="wellnessPrice"
-            formControlName="wellnessPrice"
-          />
-          @if (editForm.get('wellnessPrice')!.invalid && (editForm.get('wellnessPrice')!.dirty || editForm.get('wellnessPrice')!.touched)) {
-            <div>
-              @if (editForm.get('wellnessPrice')?.errors?.required) {
-                <small class="form-text text-danger">This field is required.</small>
-              }
-              <small class="form-text text-danger" [hidden]="!editForm.get('wellnessPrice')?.errors?.number"
-                >This field should be a number.</small
-              >
-            </div>
-          }
         </div>
       </div>
 

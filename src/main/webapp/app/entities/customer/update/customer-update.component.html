@@ -1,212 +1,253 @@
-<jhi-alert-error></jhi-alert-error>
+<div class="d-flex justify-content-center">
+  <div class="col-8">
+    <form name="editForm" role="form" novalidate (ngSubmit)="save()" [formGroup]="editForm">
+      <div>
+        <jhi-alert-error></jhi-alert-error>
 
-<form name="editForm" role="form" novalidate (ngSubmit)="save()" [formGroup]="editForm">
-  <div class="d-flex justify-content-center">
-    <!-- panel 1 -->
-    <div class="col-3 child-inline">
-      <div class="mb-3" *ngIf="ua.id.visible">
-        <div class="mb-3">
-          <label class="form-label" for="field_id">Customer ID</label>
-          <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
+        <!-- Sections in two columns on large screens (stacked on smaller ones) -->
+        <div class="row">
+          <!-- General Information -->
+          <fieldset
+            class="col-lg-6 mb-4"
+            data-cy="sectionGeneral"
+            *ngIf="ua.name.visible || ua.code.visible || ua.country.visible || ua.state.visible || ua.license.visible || ua.agency.visible"
+          >
+            <legend class="fs-5 border-bottom pb-2 mb-3">General Information</legend>
+
+            <div class="mb-3" *ngIf="ua.name.visible">
+              <label class="form-label" for="field_name">Name</label>
+              <input type="text" class="form-control" name="name" id="field_name" data-cy="name" formControlName="name" />
+              @if (editForm.get('name')!.invalid && (editForm.get('name')!.dirty || editForm.get('name')!.touched)) {
+                <div>
+                  @if (editForm.get('name')?.errors?.required) {
+                    <small class="form-text text-danger">This field is required.</small>
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3" *ngIf="ua.code.visible">
+                <label class="form-label" for="field_code">Code</label>
+                <input type="text" class="form-control" name="code" id="field_code" data-cy="code" formControlName="code" />
+                @if (editForm.get('code')!.invalid && (editForm.get('code')!.dirty || editForm.get('code')!.touched)) {
+                  <div>
+                    @if (editForm.get('code')?.errors?.required) {
+                      <small class="form-text text-danger">This field is required.</small>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="col-md-6 mb-3" *ngIf="ua.country.visible">
+                <label class="form-label" for="field_country">Country</label>
+                <select class="form-control" name="country" formControlName="country" id="field_country" data-cy="country">
+                  <option [ngValue]="null"></option>
+                  @for (c of countries; track c.code) {
+                    <option [value]="c.code">{{ c.code }} - {{ c.name }}</option>
+                  }
+                </select>
+                @if (editForm.get('country')!.invalid && (editForm.get('country')!.dirty || editForm.get('country')!.touched)) {
+                  <div>
+                    @if (editForm.get('country')?.errors?.required) {
+                      <small class="form-text text-danger">This field is required.</small>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3" *ngIf="ua.state.visible">
+                <label class="form-label" for="field_state">State</label>
+                <select class="form-control" name="state" formControlName="state" id="field_state" data-cy="state">
+                  <option [ngValue]="null"></option>
+                  @for (customerState of customerStateValues; track $index) {
+                    <option [value]="customerState">{{ customerState }}</option>
+                  }
+                </select>
+                @if (editForm.get('state')!.invalid && (editForm.get('state')!.dirty || editForm.get('state')!.touched)) {
+                  <div>
+                    @if (editForm.get('state')?.errors?.required) {
+                      <small class="form-text text-danger">This field is required.</small>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="col-md-6 mb-3" *ngIf="ua.license.visible">
+                <label class="form-label" for="field_license">License</label>
+                <input type="text" class="form-control" name="license" id="field_license" data-cy="license" formControlName="license" />
+              </div>
+            </div>
+
+            <div class="mb-3" *ngIf="ua.agency.visible">
+              @if (customer?.agency) {
+                <label class="form-label">Agency</label>
+                <input type="text" class="form-control-read" value="{{ customer?.agency?.name }}" [readonly]="true" />
+              } @else {
+                <jhi-agency-select [control]="agencyControl()" [cl]="'w-100'" [required]="false" id="field_agency"></jhi-agency-select>
+              }
+            </div>
+          </fieldset>
+
+          <!-- Billing -->
+          <fieldset
+            class="col-lg-6 mb-4"
+            data-cy="sectionBilling"
+            *ngIf="ua.billingEmail.visible || ua.vatId.visible || ua.vatRate.visible || ua.bank.visible || ua.iban.visible"
+          >
+            <legend class="fs-5 border-bottom pb-2 mb-3">Billing</legend>
+
+            <div class="mb-3" *ngIf="ua.billingEmail.visible">
+              <label class="form-label" for="field_billingEmail">Billing Email</label>
+              <input
+                type="text"
+                class="form-control"
+                name="billingEmail"
+                id="field_billingEmail"
+                data-cy="billingEmail"
+                formControlName="billingEmail"
+              />
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3" *ngIf="ua.vatId.visible">
+                <label class="form-label" for="field_vatId">Vat</label>
+                <input type="text" class="form-control" name="vatId" id="field_vatId" data-cy="vatId" formControlName="vatId" />
+              </div>
+
+              <div class="col-md-6 mb-3" *ngIf="ua.vatRate.visible">
+                <label class="form-label" for="field_vatRate">Vat Rate</label>
+                <input type="number" class="form-control" name="vatRate" id="field_vatRate" data-cy="vatRate" formControlName="vatRate" />
+              </div>
+            </div>
+
+            <div class="mb-3" *ngIf="ua.bank.visible">
+              <label class="form-label" for="field_bank">Bank</label>
+              <input type="text" class="form-control" name="bank" id="field_bank" data-cy="bank" formControlName="bank" />
+            </div>
+
+            <div class="mb-3" *ngIf="ua.iban.visible">
+              <label class="form-label" for="field_iban">Iban</label>
+              <input type="text" class="form-control" name="iban" id="field_iban" data-cy="iban" formControlName="iban" />
+            </div>
+          </fieldset>
+
+          <!-- Additional Information (spans both columns) -->
+          <fieldset class="col-12 mb-4" data-cy="sectionAdditional" *ngIf="ua.logo.visible || ua.notes.visible">
+            <legend class="fs-5 border-bottom pb-2 mb-3">Additional Information</legend>
+
+            <div class="mb-3" *ngIf="ua.logo.visible">
+              <label class="form-label" for="field_logo">Logo</label>
+              <input type="text" class="form-control" name="logo" id="field_logo" data-cy="logo" formControlName="logo" />
+            </div>
+
+            <div class="mb-3" *ngIf="ua.notes.visible">
+              <label class="form-label" for="field_notes">Notes</label>
+              <input type="text" class="form-control" name="notes" id="field_notes" data-cy="notes" formControlName="notes" />
+            </div>
+          </fieldset>
+
+          <!-- Lifecycle (system-managed, read-only) -->
+          <fieldset
+            class="col-lg-6 mb-4"
+            data-cy="sectionLifecycle"
+            *ngIf="ua.trialed.visible || ua.activated.visible || ua.closed.visible"
+          >
+            <legend class="fs-5 border-bottom pb-2 mb-3">Lifecycle</legend>
+
+            <div class="row">
+              <div class="col-md-6 mb-3" *ngIf="ua.trialed.visible">
+                <label class="form-label" for="field_trialed">Trialed</label>
+                <div class="d-flex">
+                  <input
+                    id="field_trialed"
+                    data-cy="trialed"
+                    type="datetime-local"
+                    class="form-control"
+                    name="trialed"
+                    formControlName="trialed"
+                    placeholder="YYYY-MM-DD HH:mm"
+                  />
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3" *ngIf="ua.activated.visible">
+                <label class="form-label" for="field_activated">Activated</label>
+                <div class="d-flex">
+                  <input
+                    id="field_activated"
+                    data-cy="activated"
+                    type="datetime-local"
+                    class="form-control"
+                    name="activated"
+                    formControlName="activated"
+                    placeholder="YYYY-MM-DD HH:mm"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="mb-3" *ngIf="ua.closed.visible">
+              <label class="form-label" for="field_closed">Closed</label>
+              <input
+                id="field_closed"
+                data-cy="closed"
+                type="datetime-local"
+                class="form-control"
+                name="closed"
+                formControlName="closed"
+                placeholder="YYYY-MM-DD HH:mm"
+              />
+            </div>
+          </fieldset>
+
+          <!-- Record Details (system-managed, read-only) -->
+          <fieldset class="col-lg-6 mb-4" data-cy="sectionRecord" *ngIf="ua.id.visible || ua.created.visible || ua.updated.visible">
+            <legend class="fs-5 border-bottom pb-2 mb-3">Record Details</legend>
+
+            <div class="mb-3" *ngIf="ua.id.visible">
+              <label class="form-label" for="field_id">Customer ID</label>
+              <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3" *ngIf="ua.created.visible">
+                <label class="form-label" for="field_created">Created</label>
+                <div class="d-flex">
+                  <input
+                    id="field_created"
+                    data-cy="created"
+                    type="datetime-local"
+                    class="form-control"
+                    name="created"
+                    formControlName="created"
+                    placeholder="YYYY-MM-DD HH:mm"
+                  />
+                </div>
+              </div>
+
+              <div class="col-md-6 mb-3" *ngIf="ua.updated.visible">
+                <label class="form-label" for="field_updated">Updated</label>
+                <div class="d-flex">
+                  <input
+                    id="field_updated"
+                    data-cy="updated"
+                    type="datetime-local"
+                    class="form-control"
+                    name="updated"
+                    formControlName="updated"
+                    placeholder="YYYY-MM-DD HH:mm"
+                  />
+                </div>
+              </div>
+            </div>
+          </fieldset>
         </div>
       </div>
 
-      <div class="mb-3" *ngIf="ua.name.visible">
-        <label class="form-label" for="field_name">Name</label>
-        <input type="text" class="form-control" name="name" id="field_name" data-cy="name" formControlName="name" />
-        @if (editForm.get('name')!.invalid && (editForm.get('name')!.dirty || editForm.get('name')!.touched)) {
-          <div>
-            @if (editForm.get('name')?.errors?.required) {
-              <small class="form-text text-danger">This field is required.</small>
-            }
-          </div>
-        }
-      </div>
-
-      <div class="mb-3" *ngIf="ua.code.visible">
-        <label class="form-label" for="field_code">Code</label>
-        <input type="text" class="form-control" name="code" id="field_code" data-cy="code" formControlName="code" />
-        @if (editForm.get('code')!.invalid && (editForm.get('code')!.dirty || editForm.get('code')!.touched)) {
-          <div>
-            @if (editForm.get('code')?.errors?.required) {
-              <small class="form-text text-danger">This field is required.</small>
-            }
-          </div>
-        }
-      </div>
-
-      <div class="mb-3" *ngIf="ua.country.visible">
-        <label class="form-label" for="field_country">Country</label>
-        <select class="form-control" name="country" formControlName="country" id="field_country" data-cy="country">
-          <option [ngValue]="null"></option>
-          @for (c of countries; track c.code) {
-            <option [value]="c.code">{{ c.code }} - {{ c.name }}</option>
-          }
-        </select>
-        @if (editForm.get('country')!.invalid && (editForm.get('country')!.dirty || editForm.get('country')!.touched)) {
-          <div>
-            @if (editForm.get('country')?.errors?.required) {
-              <small class="form-text text-danger">This field is required.</small>
-            }
-          </div>
-        }
-      </div>
-
-      <div class="mb-3" *ngIf="ua.vatId.visible">
-        <label class="form-label" for="field_vatId">Vat</label>
-        <input type="text" class="form-control" name="vatId" id="field_vatId" data-cy="vatId" formControlName="vatId" />
-      </div>
-
-      <div class="mb-3" *ngIf="ua.vatRate.visible">
-        <label class="form-label" for="field_vatRate">Vat Rate</label>
-        <input type="number" class="form-control" name="vatRate" id="field_vatRate" data-cy="vatRate" formControlName="vatRate" />
-      </div>
-    </div>
-
-    <!-- panel 2 -->
-    <div class="col-3 child-inline">
-      <div class="mb-3" *ngIf="ua.state.visible">
-        <label class="form-label" for="field_state">State</label>
-        <select class="form-control" name="state" formControlName="state" id="field_state" data-cy="state">
-          <option [ngValue]="null"></option>
-          @for (customerState of customerStateValues; track $index) {
-            <option [value]="customerState">{{ customerState }}</option>
-          }
-        </select>
-        @if (editForm.get('state')!.invalid && (editForm.get('state')!.dirty || editForm.get('state')!.touched)) {
-          <div>
-            @if (editForm.get('state')?.errors?.required) {
-              <small class="form-text text-danger">This field is required.</small>
-            }
-          </div>
-        }
-      </div>
-
-      <div class="mb-3" *ngIf="ua.license.visible">
-        <label class="form-label" for="field_license">License</label>
-        <input type="text" class="form-control" name="license" id="field_license" data-cy="license" formControlName="license" />
-      </div>
-
-      <div class="mb-3" *ngIf="ua.billingEmail.visible">
-        <label class="form-label" for="field_billingEmail">Billing Email</label>
-        <input
-          type="text"
-          class="form-control"
-          name="billingEmail"
-          id="field_billingEmail"
-          data-cy="billingEmail"
-          formControlName="billingEmail"
-        />
-      </div>
-
-      <div class="mb-3" *ngIf="ua.bank.visible">
-        <label class="form-label" for="field_bank">Bank</label>
-        <input type="text" class="form-control" name="bank" id="field_bank" data-cy="bank" formControlName="bank" />
-      </div>
-
-      <div class="mb-3" *ngIf="ua.iban.visible">
-        <label class="form-label" for="field_iban">Iban</label>
-        <input type="text" class="form-control" name="iban" id="field_iban" data-cy="iban" formControlName="iban" />
-      </div>
-
-      <div class="mb-3" *ngIf="ua.logo.visible">
-        <label class="form-label" for="field_logo">Logo</label>
-        <input type="text" class="form-control" name="logo" id="field_logo" data-cy="logo" formControlName="logo" />
-      </div>
-
-      <div class="mb-3" *ngIf="ua.notes.visible">
-        <label class="form-label" for="field_notes">Notes</label>
-        <input type="text" class="form-control" name="notes" id="field_notes" data-cy="notes" formControlName="notes" />
-      </div>
-    </div>
-
-    <!-- panel 3 -->
-    <div class="col-2 child-inline">
-      <div class="mb-3" *ngIf="ua.agency.visible">
-        @if (customer?.agency) {
-          <label class="form-label">Agency</label>
-          <input type="text" class="form-control-read" value="{{ customer?.agency?.name }}" [readonly]="true" />
-        } @else {
-          <jhi-agency-select [control]="agencyControl()" [cl]="'w-100'" [required]="false" id="field_agency"></jhi-agency-select>
-        }
-      </div>
-
-      <div class="mb-3" *ngIf="ua.created.visible">
-        <label class="form-label" for="field_created">Created</label>
-        <div class="d-flex">
-          <input
-            id="field_created"
-            data-cy="created"
-            type="datetime-local"
-            class="form-control"
-            name="created"
-            formControlName="created"
-            placeholder="YYYY-MM-DD HH:mm"
-          />
-        </div>
-      </div>
-
-      <div class="mb-3" *ngIf="ua.updated.visible">
-        <label class="form-label" for="field_updated">Updated</label>
-        <div class="d-flex">
-          <input
-            id="field_updated"
-            data-cy="updated"
-            type="datetime-local"
-            class="form-control"
-            name="updated"
-            formControlName="updated"
-            placeholder="YYYY-MM-DD HH:mm"
-          />
-        </div>
-      </div>
-
-      <div class="mb-3" *ngIf="ua.trialed.visible">
-        <label class="form-label" for="field_trialed">Trialed</label>
-        <div class="d-flex">
-          <input
-            id="field_trialed"
-            data-cy="trialed"
-            type="datetime-local"
-            class="form-control"
-            name="trialed"
-            formControlName="trialed"
-            placeholder="YYYY-MM-DD HH:mm"
-          />
-        </div>
-      </div>
-
-      <div class="mb-3" *ngIf="ua.activated.visible">
-        <label class="form-label" for="field_activated">Activated</label>
-        <div class="d-flex">
-          <input
-            id="field_activated"
-            data-cy="activated"
-            type="datetime-local"
-            class="form-control"
-            name="activated"
-            formControlName="activated"
-            placeholder="YYYY-MM-DD HH:mm"
-          />
-        </div>
-      </div>
-
-      <div class="mb-3" *ngIf="ua.closed.visible">
-        <label class="form-label" for="field_closed">Closed</label>
-        <input
-          id="field_closed"
-          data-cy="closed"
-          type="datetime-local"
-          class="form-control"
-          name="closed"
-          formControlName="closed"
-          placeholder="YYYY-MM-DD HH:mm"
-        />
-      </div>
-
-      <br />
-
-      <div class="d-flex gap-2 mb-3">
+      <div>
         <button type="button" id="cancel-save" data-cy="entityCreateCancelButton" class="btn btn-secondary" (click)="previousState()">
           <fa-icon icon="ban"></fa-icon>&nbsp;<span>Cancel</span>
         </button>
@@ -220,6 +261,6 @@
           <fa-icon icon="save"></fa-icon>&nbsp;<span>Save</span>
         </button>
       </div>
-    </div>
+    </form>
   </div>
-</form>
+</div>
