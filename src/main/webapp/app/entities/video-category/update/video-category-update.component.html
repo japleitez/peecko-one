@@ -6,7 +6,7 @@
       <div>
         <jhi-alert-error></jhi-alert-error>
 
-        <!-- General Information and Record Details, side by side on large screens (stacked on smaller ones) -->
+        <!-- Two columns on large screens (stacked on smaller ones) -->
         <div class="row">
           <!-- General Information -->
           <fieldset class="col-lg mb-4" data-cy="sectionGeneral" *ngIf="ua.code.visible || ua.title.visible">
@@ -37,84 +37,86 @@
             </div>
           </fieldset>
 
-          <!-- Record Details (system-managed, read-only) -->
-          <fieldset class="col-lg mb-4" data-cy="sectionRecord" *ngIf="ua.id.visible || ua.pos.visible || ua.created.visible">
-            <legend class="fs-5 border-bottom pb-2 mb-3">Record Details</legend>
+          <div class="col-lg">
+            <!-- Publication -->
+            <fieldset class="mb-4" data-cy="sectionPublication" *ngIf="ua.released.visible || ua.archived.visible">
+              <legend class="fs-5 border-bottom pb-2 mb-3">Publication</legend>
 
-            <div class="row">
-              @if (editForm.controls.id.value !== null) {
-                <div class="col-md-6 mb-3" *ngIf="ua.id.visible">
-                  <label class="form-label" for="field_id">ID</label>
-                  <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
+              <div class="row">
+                <div class="col-md-6 mb-3" *ngIf="ua.released.visible">
+                  <label class="form-label" for="field_released">Released</label>
+                  <div class="d-flex">
+                    <input
+                      id="field_released"
+                      data-cy="released"
+                      type="datetime-local"
+                      class="form-control"
+                      name="released"
+                      formControlName="released"
+                      placeholder="YYYY-MM-DD HH:mm"
+                    />
+                  </div>
                 </div>
-              }
 
-              <div class="col-md-6 mb-3" *ngIf="ua.pos.visible">
-                <label class="form-label" for="field_pos">Pos</label>
-                <input type="text" class="form-control" name="pos" id="field_pos" data-cy="pos" formControlName="pos" />
-                @if (editForm.get('pos')!.invalid && (editForm.get('pos')!.dirty || editForm.get('pos')!.touched)) {
-                  <div>
-                    @if (editForm.get('pos')?.errors?.required) {
-                      <small class="form-text text-danger">This field is required.</small>
-                    }
+                <div class="col-md-6 mb-3" *ngIf="ua.archived.visible">
+                  <label class="form-label" for="field_archived">Archived</label>
+                  <div class="d-flex">
+                    <input
+                      id="field_archived"
+                      data-cy="archived"
+                      type="datetime-local"
+                      class="form-control"
+                      name="archived"
+                      formControlName="archived"
+                      placeholder="YYYY-MM-DD HH:mm"
+                    />
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- Record Details (system-managed, read-only) -->
+            <fieldset class="mb-4" data-cy="sectionRecord" *ngIf="ua.id.visible || ua.pos.visible || ua.created.visible">
+              <legend class="fs-5 border-bottom pb-2 mb-3">Record Details</legend>
+
+              <div class="row">
+                @if (editForm.controls.id.value !== null) {
+                  <div class="col-md-6 mb-3" *ngIf="ua.id.visible">
+                    <label class="form-label" for="field_id">ID</label>
+                    <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
                   </div>
                 }
-              </div>
-            </div>
 
-            <div class="mb-3" *ngIf="ua.created.visible">
-              <label class="form-label" for="field_created">Created</label>
-              <div class="d-flex">
-                <input
-                  id="field_created"
-                  data-cy="created"
-                  type="datetime-local"
-                  class="form-control"
-                  name="created"
-                  formControlName="created"
-                  placeholder="YYYY-MM-DD HH:mm"
-                />
+                <div class="col-md-6 mb-3" *ngIf="ua.pos.visible">
+                  <label class="form-label" for="field_pos">Pos</label>
+                  <input type="text" class="form-control" name="pos" id="field_pos" data-cy="pos" formControlName="pos" />
+                  @if (editForm.get('pos')!.invalid && (editForm.get('pos')!.dirty || editForm.get('pos')!.touched)) {
+                    <div>
+                      @if (editForm.get('pos')?.errors?.required) {
+                        <small class="form-text text-danger">This field is required.</small>
+                      }
+                    </div>
+                  }
+                </div>
               </div>
-            </div>
-          </fieldset>
-        </div>
 
-        <!-- Publication dates, kept at the bottom of the form -->
-        <fieldset class="mb-4" data-cy="sectionPublication" *ngIf="ua.released.visible || ua.archived.visible">
-          <legend class="fs-5 border-bottom pb-2 mb-3">Publication</legend>
-
-          <div class="row">
-            <div class="col-md-6 mb-3" *ngIf="ua.released.visible">
-              <label class="form-label" for="field_released">Released</label>
-              <div class="d-flex">
-                <input
-                  id="field_released"
-                  data-cy="released"
-                  type="datetime-local"
-                  class="form-control"
-                  name="released"
-                  formControlName="released"
-                  placeholder="YYYY-MM-DD HH:mm"
-                />
+              <div class="mb-3" *ngIf="ua.created.visible">
+                <label class="form-label" for="field_created">Created</label>
+                <div class="d-flex">
+                  <input
+                    id="field_created"
+                    data-cy="created"
+                    type="datetime-local"
+                    class="form-control"
+                    name="created"
+                    formControlName="created"
+                    placeholder="YYYY-MM-DD HH:mm"
+                  />
+                </div>
               </div>
-            </div>
-
-            <div class="col-md-6 mb-3" *ngIf="ua.archived.visible">
-              <label class="form-label" for="field_archived">Archived</label>
-              <div class="d-flex">
-                <input
-                  id="field_archived"
-                  data-cy="archived"
-                  type="datetime-local"
-                  class="form-control"
-                  name="archived"
-                  formControlName="archived"
-                  placeholder="YYYY-MM-DD HH:mm"
-                />
-              </div>
-            </div>
+            </fieldset>
           </div>
-        </fieldset>
+        </div>
       </div>
 
       <div>
