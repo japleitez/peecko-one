@@ -2,15 +2,18 @@ package com.peecko.one.web.rest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.peecko.one.IntegrationTest;
+import com.peecko.one.domain.Agency;
 import com.peecko.one.domain.Contact;
 import com.peecko.one.domain.Customer;
 import com.peecko.one.domain.enumeration.ContactType;
 import com.peecko.one.repository.ContactRepository;
 import com.peecko.one.repository.CustomerRepository;
+import com.peecko.one.service.UserService;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -21,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -81,6 +85,9 @@ class ContactResourceIT {
 
     @Autowired
     private CustomerRepository customerRepository;
+
+    @SpyBean
+    private UserService userService;
 
     @Autowired
     private EntityManager em;
@@ -248,6 +255,70 @@ class ContactResourceIT {
             .andExpect(jsonPath("$.[*].email").value(hasItem(DEFAULT_EMAIL)))
             .andExpect(jsonPath("$.[*].phone").value(hasItem(DEFAULT_PHONE)))
             .andExpect(jsonPath("$.[*].notes").value(hasItem(DEFAULT_NOTES)));
+    }
+
+    @Test
+    @Transactional
+    void getContactsByCustomerId() throws Exception {
+        Agency agency = assignAgency(customer);
+        when(userService.getCurrentAgencyId()).thenReturn(agency.getId());
+        contactRepository.saveAndFlush(contact);
+
+        // Another customer with the same code: its contacts must not be returned
+        Customer other = customerRepository.saveAndFlush(CustomerResourceIT.createEntity(em).agency(agency));
+        contactRepository.saveAndFlush(createEntity(em).customer(other));
+
+        restContactMockMvc
+            .perform(get(ENTITY_API_URL).param("customerId", customer.getId().toString()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$.[0].id").value(contact.getId().intValue()));
+    }
+
+    @Test
+    @Transactional
+    void getContactsByCustomerIdOfAnotherAgency() throws Exception {
+        Agency agency = assignAgency(customer);
+        when(userService.getCurrentAgencyId()).thenReturn(agency.getId() + 1);
+        contactRepository.saveAndFlush(contact);
+
+        restContactMockMvc
+            .perform(get(ENTITY_API_URL).param("customerId", customer.getId().toString()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    @Transactional
+    void saveContactWithCustomerIdOnly() throws Exception {
+        // The customer form popup only sends the id of the customer
+        String body = "{\"type\":\"OTHER\",\"name\":\"Ann\",\"customer\":{\"id\":" + customer.getId() + "}}";
+        restContactMockMvc
+            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated());
+
+        contactRepository.saveAndFlush(contact);
+        em.detach(contact);
+        String update =
+            "{\"id\":" + contact.getId() + ",\"type\":\"OTHER\",\"name\":\"Bob\",\"customer\":{\"id\":" + customer.getId() + "}}";
+        restContactMockMvc
+            .perform(put(ENTITY_API_URL_ID, contact.getId()).contentType(MediaType.APPLICATION_JSON).content(update))
+            .andExpect(status().isOk());
+
+        em.flush();
+        em.clear();
+        Contact updated = contactRepository.findById(contact.getId()).orElseThrow();
+        assertThat(updated.getName()).isEqualTo("Bob");
+        assertThat(updated.getCustomer().getId()).isEqualTo(customer.getId());
+        assertThat(updated.getCustomer().getName()).isEqualTo(customer.getName());
+    }
+
+    private Agency assignAgency(Customer target) {
+        Agency agency = em.merge(AgencyResourceIT.createEntity(em));
+        em.flush();
+        target.setAgency(agency);
+        customerRepository.saveAndFlush(target);
+        return agency;
     }
 
     @Test

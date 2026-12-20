@@ -135,6 +135,32 @@
             </div>
           </fieldset>
 
+          <!-- Contacts (edited and saved in a popup, spans both columns) -->
+          <fieldset class="col-12 mb-4" data-cy="sectionContacts" *ngIf="ua.contacts.visible">
+            <legend class="fs-5 border-bottom pb-2 mb-3">Contacts</legend>
+
+            @if (customer) {
+              @if (contacts.length > 0) {
+                <ul class="list-unstyled">
+                  @for (contact of contacts; track contact.id) {
+                    <li data-cy="customerContact">
+                      {{ contact.name }} <span class="badge bg-secondary">{{ contact.type }}</span> {{ contact.email }}
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p>No contacts yet.</p>
+              }
+              @if (!ua.contacts.disabled) {
+                <button type="button" class="btn btn-secondary btn-sm" data-cy="manageContacts" (click)="manageContacts()">
+                  <fa-icon icon="users"></fa-icon>&nbsp;<span>Manage contacts</span>
+                </button>
+              }
+            } @else {
+              <p>Save the customer first, then edit it to add contacts.</p>
+            }
+          </fieldset>
+
           <!-- Additional Information (spans both columns) -->
           <fieldset class="col-12 mb-4" data-cy="sectionAdditional" *ngIf="ua.logo.visible || ua.notes.visible">
             <legend class="fs-5 border-bottom pb-2 mb-3">Additional Information</legend>

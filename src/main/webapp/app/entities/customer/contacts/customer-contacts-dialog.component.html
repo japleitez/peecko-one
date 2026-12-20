@@ -1,0 +1,148 @@
+<div class="modal-header">
+  <h4 class="modal-title" data-cy="customerContactsDialogHeading">
+    @if (!editForm) {
+      Contacts of {{ customer.name }}
+    } @else if (editedContact) {
+      Edit contact
+    } @else {
+      Add contact
+    }
+  </h4>
+</div>
+
+@if (editForm; as form) {
+  <div class="modal-body">
+    <jhi-alert-error></jhi-alert-error>
+
+    <form id="contactForm" role="form" novalidate (ngSubmit)="save()" [formGroup]="form">
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="contact_name">Name</label>
+          <input type="text" class="form-control" id="contact_name" data-cy="contact-name" formControlName="name" maxlength="150" />
+          @if (form.controls.name.touched && form.controls.name.errors?.required) {
+            <small class="form-text text-danger">This field is required.</small>
+          }
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="contact_type">Type</label>
+          <select class="form-control" id="contact_type" data-cy="contact-type" formControlName="type">
+            <option [ngValue]="null"></option>
+            @for (contactType of contactTypeValues; track contactType) {
+              <option [value]="contactType">{{ contactType }}</option>
+            }
+          </select>
+          @if (form.controls.type.touched && form.controls.type.errors?.required) {
+            <small class="form-text text-danger">This field is required.</small>
+          }
+          @if (isPrimaryTaken()) {
+            <small class="form-text text-danger" data-cy="primaryTaken">This customer already has a PRIMARY contact.</small>
+          }
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="contact_email">Email</label>
+          <input type="text" class="form-control" id="contact_email" data-cy="contact-email" formControlName="email" maxlength="150" />
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="contact_phone">Phone</label>
+          <input type="text" class="form-control" id="contact_phone" data-cy="contact-phone" formControlName="phone" maxlength="20" />
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="contact_line1">Line 1</label>
+          <input type="text" class="form-control" id="contact_line1" data-cy="contact-line1" formControlName="line1" maxlength="255" />
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="contact_line2">Line 2</label>
+          <input type="text" class="form-control" id="contact_line2" data-cy="contact-line2" formControlName="line2" maxlength="255" />
+        </div>
+        <div class="col-md-3 mb-3">
+          <label class="form-label" for="contact_zip">Zip</label>
+          <input type="text" class="form-control" id="contact_zip" data-cy="contact-zip" formControlName="zip" maxlength="10" />
+        </div>
+        <div class="col-md-4 mb-3">
+          <label class="form-label" for="contact_city">City</label>
+          <input type="text" class="form-control" id="contact_city" data-cy="contact-city" formControlName="city" maxlength="50" />
+        </div>
+        <div class="col-md-5 mb-3">
+          <label class="form-label" for="contact_country">Country</label>
+          <select class="form-control" id="contact_country" data-cy="contact-country" formControlName="country">
+            <option [ngValue]="null"></option>
+            @for (c of countries; track c.code) {
+              <option [value]="c.code">{{ c.code }} - {{ c.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-12 mb-3">
+          <label class="form-label" for="contact_notes">Notes</label>
+          <input type="text" class="form-control" id="contact_notes" data-cy="contact-notes" formControlName="notes" maxlength="255" />
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-cy="cancelContact" [disabled]="isSaving" (click)="cancelEdit()">
+      <fa-icon icon="ban"></fa-icon>&nbsp;<span>Cancel</span>
+    </button>
+    <button
+      type="submit"
+      form="contactForm"
+      class="btn btn-primary"
+      data-cy="saveContact"
+      [disabled]="form.invalid || isSaving || isPrimaryTaken()"
+    >
+      <fa-icon icon="save"></fa-icon>&nbsp;<span>Save</span>
+    </button>
+  </div>
+} @else {
+  <div class="modal-body">
+    <jhi-alert-error></jhi-alert-error>
+    <jhi-alert></jhi-alert>
+
+    @if (contacts?.length === 0) {
+      <div class="alert alert-warning" data-cy="noContacts">No contacts found</div>
+    }
+
+    @if (contacts && contacts.length > 0) {
+      <div class="table-responsive">
+        <table class="table table-striped">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Type</th>
+              <th scope="col">Email</th>
+              <th scope="col">Phone</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (contact of contacts; track contact.id) {
+              <tr data-cy="contactRow">
+                <td>{{ contact.name }}</td>
+                <td>{{ contact.type }}</td>
+                <td>{{ contact.email }}</td>
+                <td>{{ contact.phone }}</td>
+                <td class="text-end">
+                  <div class="btn-group">
+                    <button type="button" class="btn btn-primary btn-sm" data-cy="editContact" (click)="edit(contact)">
+                      <fa-icon icon="pencil-alt"></fa-icon>&nbsp;<span>Edit</span>
+                    </button>
+                    <button type="button" class="btn btn-danger btn-sm" data-cy="deleteContact" (click)="delete(contact)">
+                      <fa-icon icon="times"></fa-icon>&nbsp;<span>Delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-cy="closeContacts" (click)="close()">Close</button>
+    <button type="button" class="btn btn-primary" data-cy="addContact" [disabled]="!contacts || isLoading" (click)="add()">
+      <fa-icon icon="plus"></fa-icon>&nbsp;<span>Add contact</span>
+    </button>
+  </div>
+}

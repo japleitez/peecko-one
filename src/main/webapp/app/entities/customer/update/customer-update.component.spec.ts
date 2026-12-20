@@ -6,6 +6,7 @@ import { ActivatedRoute } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { of, Subject, from } from 'rxjs';
 
+import { ContactService } from 'app/entities/contact/service/contact.service';
 import { IAgency } from 'app/entities/agency/agency.model';
 import { AgencyService } from 'app/entities/agency/service/agency.service';
 import { CustomerService } from '../service/customer.service';
@@ -148,6 +149,35 @@ describe('Customer Management Update Component', () => {
       expect(customerService.update).toHaveBeenCalled();
       expect(comp.isSaving).toEqual(false);
       expect(comp.previousState).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('contacts', () => {
+    it('Should load contacts by customer id and reload them when the popup is hidden', () => {
+      const contactService = TestBed.inject(ContactService);
+      const query = jest.spyOn(contactService, 'query').mockReturnValue(of(new HttpResponse({ body: [{ id: 1 }] })));
+      const hidden = new Subject<void>();
+      const componentInstance: any = {};
+      jest.spyOn(comp['modalService'], 'open').mockReturnValue({ componentInstance, hidden } as any);
+      const customer = { id: 123 };
+      activatedRoute.data = of({ customer });
+      comp.ngOnInit();
+
+      expect(query).toHaveBeenCalledWith({ customerId: 123 });
+      expect(comp.contacts).toEqual([{ id: 1 }]);
+
+      comp.manageContacts();
+      expect(componentInstance.customer).toBe(customer);
+      hidden.next();
+      expect(query).toHaveBeenCalledTimes(2);
+    });
+
+    it('Should not open the popup for an unsaved customer', () => {
+      const open = jest.spyOn(comp['modalService'], 'open');
+      activatedRoute.data = of({ customer: null });
+      comp.ngOnInit();
+      comp.manageContacts();
+      expect(open).not.toHaveBeenCalled();
     });
   });
 

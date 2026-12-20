@@ -18,8 +18,8 @@ public interface ContactRepository extends JpaRepository<Contact, Long> {
     @Query("from Contact c left join fetch c.customer where c.id = :id")
     List<Contact> loadById(@Param("id") Long id);
 
-    @Query("from Contact c left join fetch c.customer where c.customer.id = :customerId")
-    List<Contact> getContactsByCustomer(@Param("customerId") Long customerId);
+    @Query("from Contact c left join fetch c.customer where c.customer.id = :customerId and c.customer.agency.id = :agencyId order by c.id")
+    List<Contact> getContactsByCustomer(@Param("customerId") Long customerId, @Param("agencyId") Long agencyId);
 
     @Query("from Contact c left join fetch c.customer where c.customer.code = :customerCode")
     List<Contact> getContactsByCustomerCode(@Param("customerCode") String customerCode);

@@ -2,25 +2,27 @@ package com.peecko.one.service;
 
 import com.peecko.one.domain.Contact;
 import com.peecko.one.repository.ContactRepository;
-import org.springframework.stereotype.Service;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import org.springframework.stereotype.Service;
 
 @Service
 public class ContactService {
 
+    private final UserService userService;
+
     private final ContactRepository contactRepository;
 
-    public ContactService(ContactRepository contactRepository) {
+    public ContactService(UserService userService, ContactRepository contactRepository) {
+        this.userService = userService;
         this.contactRepository = contactRepository;
     }
 
     public Optional<Contact> loadById(Long id) {
         List<Contact> list = contactRepository.loadById(id);
-        return list.isEmpty()? Optional.empty(): Optional.of(list.get(0));
+        return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
     }
 
     public boolean notFound(Long id) {
@@ -43,6 +45,13 @@ public class ContactService {
         }
     }
 
+    /**
+     * Contacts of one customer, limited to customers of the current user's agency.
+     */
+    public List<Contact> getContactsByCustomer(Long customerId) {
+        return contactRepository.getContactsByCustomer(customerId, userService.getCurrentAgencyId());
+    }
+
     public List<Contact> getContactsByCode(String customerCode) {
         if (Objects.nonNull(customerCode)) {
             return contactRepository.getContactsByCustomerCode(customerCode);
@@ -50,6 +59,7 @@ public class ContactService {
             return contactRepository.findAll();
         }
     }
+
     public Optional<Contact> partialUpdateContact(Contact contact) {
         return contactRepository
             .findById(contact.getId())

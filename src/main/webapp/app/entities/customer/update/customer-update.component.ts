@@ -18,6 +18,10 @@ import { NgIf } from '@angular/common';
 import { CustomerSelectorComponent } from '../customer-selector/customer-selector.component';
 import { CountryService } from 'app/entities/country/service/country.service';
 import { ICountry } from '../../country/country.model';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { IContact } from 'app/entities/contact/contact.model';
+import { ContactService } from 'app/entities/contact/service/contact.service';
+import { CustomerContactsDialogComponent } from '../contacts/customer-contacts-dialog.component';
 
 @Component({
   standalone: true,
@@ -31,6 +35,7 @@ export class CustomerUpdateComponent implements OnInit {
   customer: ICustomer | null = null;
   customerStateValues = Object.keys(CustomerState);
   countries: ICountry[] = [];
+  contacts: IContact[] = [];
 
   agenciesSharedCollection: IAgency[] = [];
 
@@ -42,6 +47,8 @@ export class CustomerUpdateComponent implements OnInit {
     protected agencyService: AgencyService,
     protected countryService: CountryService,
     protected activatedRoute: ActivatedRoute,
+    protected contactService: ContactService,
+    protected modalService: NgbModal,
   ) {}
 
   compareAgency = (o1: IAgency | null, o2: IAgency | null): boolean => this.agencyService.compareAgency(o1, o2);
@@ -51,6 +58,7 @@ export class CustomerUpdateComponent implements OnInit {
       this.customer = customer;
       if (customer) {
         this.updateForm(customer);
+        this.loadContacts();
       } else {
         this.agencyService.current().subscribe(response => {
           const agency = response.body;
@@ -84,8 +92,30 @@ export class CustomerUpdateComponent implements OnInit {
     }
   }
 
+  /** Opens the contacts popup. Contacts are saved from there directly, independently of this form. */
+  manageContacts(): void {
+    if (!this.customer) {
+      return;
+    }
+    const modalRef = this.modalService.open(CustomerContactsDialogComponent, {
+      size: 'xl',
+      backdrop: 'static',
+      keyboard: false,
+      scrollable: true,
+    });
+    modalRef.componentInstance.customer = this.customer;
+    modalRef.componentInstance.countries = this.countries;
+    modalRef.hidden.subscribe(() => this.loadContacts());
+  }
+
   agencyControl(): FormControl<IAgency | string | null> {
     return this.editForm.get('agency') as FormControl<IAgency | string | null>;
+  }
+
+  protected loadContacts(): void {
+    if (this.customer && this.ua.contacts.visible) {
+      this.contactService.query({ customerId: this.customer.id }).subscribe(res => (this.contacts = res.body ?? []));
+    }
   }
 
   protected subscribeToSaveResponse(result: Observable<HttpResponse<ICustomer>>): void {
