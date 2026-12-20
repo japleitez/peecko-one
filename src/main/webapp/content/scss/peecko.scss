@@ -18,9 +18,20 @@
 
 /* == to highlight cells in tables that can be copy to the clipboard ==*/
 td span {
-  color: olivedrab!important;
+  color: olivedrab !important;
 }
 
 td:hover span {
-  color: #dc3545!important;
+  color: #dc3545 !important;
+}
+
+/* == titles and section headings of the create/edit forms ==*/
+form[name='editForm'] {
+  h2 {
+    color: #00334d;
+  }
+
+  legend {
+    color: #004466;
+  }
 }
