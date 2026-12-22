@@ -3,10 +3,15 @@
     <span>Subscription Plans</span>
   </h2>
 
-  <div class="d-flex justify-content-end">
-    <input id="customerCode" matInput placeholder="customer code" [(ngModel)]="customerCode" class="form-text me-2" />
-
+  <!-- search filters; the bottom margin keeps them clear of the results or the "no results" message -->
+  <div class="d-flex justify-content-end" style="margin-bottom: 0.5cm">
     <input id="contract" matInput placeholder="contract" [(ngModel)]="contract" class="form-text me-2" />
+
+    <input [(ngModel)]="starts" type="text" matInput placeholder="start" class="form-text me-2" ngbDatepicker #startsDp="ngbDatepicker" />
+    <button type="button" class="btn btn-secondary me-2" (click)="startsDp.toggle()"><fa-icon icon="calendar-alt"></fa-icon></button>
+
+    <input [(ngModel)]="ends" type="text" matInput placeholder="ends" class="form-text me-2" ngbDatepicker #endsDp="ngbDatepicker" />
+    <button type="button" class="btn btn-secondary me-2" (click)="endsDp.toggle()"><fa-icon icon="calendar-alt"></fa-icon></button>
 
     <select id="state" [(ngModel)]="state" class="form-text me-2">
       <option [ngValue]="null" style="color: #999">State</option>
@@ -15,11 +20,23 @@
       }
     </select>
 
-    <input [(ngModel)]="starts" type="text" matInput placeholder="start" class="form-text me-2" ngbDatepicker #startsDp="ngbDatepicker" />
-    <button type="button" class="btn btn-secondary me-2" (click)="startsDp.toggle()"><fa-icon icon="calendar-alt"></fa-icon></button>
-
-    <input [(ngModel)]="ends" type="text" matInput placeholder="ends" class="form-text me-2" ngbDatepicker #endsDp="ngbDatepicker" />
-    <button type="button" class="btn btn-secondary me-2" (click)="endsDp.toggle()"><fa-icon icon="calendar-alt"></fa-icon></button>
+    <input
+      id="customerCode"
+      data-cy="customerCodeFilter"
+      matInput
+      placeholder="customer code"
+      [(ngModel)]="customerCode"
+      [matAutocomplete]="customerAuto"
+      class="form-text me-2"
+      size="40"
+    />
+    <mat-autocomplete #customerAuto="matAutocomplete" class="compact-options">
+      @for (customer of filteredCustomers; track customer.id) {
+        <mat-option [value]="customer.code">
+          <strong>{{ customer.code }}</strong> &ndash; {{ customer.name }}
+        </mat-option>
+      }
+    </mat-autocomplete>
 
     <button class="btn btn-info me-2" (click)="load()" [disabled]="isLoading">
       <fa-icon icon="sync" [spin]="isLoading"></fa-icon>

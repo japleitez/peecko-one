@@ -11,6 +11,7 @@ import { ApsOrderService } from 'app/entities/aps-order/service/aps-order.servic
 import { InvoiceService } from '../service/invoice.service';
 import { IInvoice } from '../invoice.model';
 import { InvoiceFormService } from './invoice-form.service';
+import { InvoiceItemsDialogComponent } from '../items/invoice-items-dialog.component';
 
 import { InvoiceUpdateComponent } from './invoice-update.component';
 
@@ -58,6 +59,58 @@ describe('Invoice Management Update Component', () => {
 
       expect(comp.apsOrdersSharedCollection).toContain(apsOrder);
       expect(comp.invoice).toEqual(invoice);
+    });
+  });
+
+  describe('manageItems', () => {
+    let hidden: Subject<void>;
+    let dialog: { invoice?: IInvoice; changed: boolean };
+
+    beforeEach(() => {
+      hidden = new Subject<void>();
+      dialog = { changed: false };
+      // the component's NgbModal comes from its own imports, not the root injector
+      jest.spyOn(comp['modalService'], 'open').mockReturnValue({ componentInstance: dialog, hidden } as any);
+      activatedRoute.data = of({ invoice: { id: 456, vatRate: 20, invoiceItems: [{ id: 1, subtotal: 10 }] } });
+      comp.ngOnInit();
+    });
+
+    it('Should open the items popup for the invoice', () => {
+      comp.manageItems();
+
+      expect(comp['modalService'].open).toHaveBeenCalledWith(InvoiceItemsDialogComponent, expect.anything());
+      expect(dialog.invoice?.id).toBe(456);
+    });
+
+    it('Should reload the items and recalculate the totals when the popup changed them', () => {
+      const invoiceItemService = comp['invoiceItemService'];
+      jest.spyOn(invoiceItemService, 'query').mockReturnValue(
+        of(
+          new HttpResponse({
+            body: [
+              { id: 1, subtotal: 10 },
+              { id: 2, subtotal: 40 },
+            ],
+          }),
+        ),
+      );
+      comp.manageItems();
+      dialog.changed = true;
+      hidden.next();
+
+      expect(invoiceItemService.query).toHaveBeenCalledWith({ invoiceId: 456 });
+      expect(comp.invoiceItems).toHaveLength(2);
+      expect(comp.editForm.getRawValue()).toMatchObject({ subtotal: 50, vat: 10, total: 60 });
+    });
+
+    it('Should leave the items and totals alone when nothing changed in the popup', () => {
+      const invoiceItemService = comp['invoiceItemService'];
+      jest.spyOn(invoiceItemService, 'query');
+      comp.manageItems();
+      hidden.next();
+
+      expect(invoiceItemService.query).not.toHaveBeenCalled();
+      expect(comp.invoiceItems).toHaveLength(1);
     });
   });
 

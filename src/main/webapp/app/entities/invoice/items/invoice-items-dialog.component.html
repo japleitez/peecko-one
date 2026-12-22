@@ -1,0 +1,151 @@
+<div class="modal-header">
+  <h4 class="modal-title" data-cy="invoiceItemsDialogHeading">
+    @if (!editForm) {
+      Items of invoice {{ invoice.number }}
+    } @else if (editedItem) {
+      Edit item
+    } @else {
+      Add item
+    }
+  </h4>
+</div>
+
+@if (editForm; as form) {
+  <div class="modal-body">
+    <jhi-alert-error></jhi-alert-error>
+
+    <form id="invoiceItemForm" role="form" novalidate (ngSubmit)="save()" [formGroup]="form">
+      <div class="row">
+        <div class="col-md-4 mb-3">
+          <label class="form-label" for="item_type">Type</label>
+          <select class="form-control" id="item_type" data-cy="item-type" formControlName="type">
+            <option [ngValue]="null"></option>
+            @for (productType of productTypeValues; track productType) {
+              <option [value]="productType">{{ productType }}</option>
+            }
+          </select>
+          @if (form.controls.type.touched && form.controls.type.errors?.required) {
+            <small class="form-text text-danger">This field is required.</small>
+          }
+        </div>
+        <div class="col-md-8 mb-3">
+          <label class="form-label" for="item_description">Description</label>
+          <input type="text" class="form-control" id="item_description" data-cy="item-description" formControlName="description" />
+          @if (form.controls.description.touched && form.controls.description.errors?.required) {
+            <small class="form-text text-danger">This field is required.</small>
+          }
+        </div>
+        <div class="col-md-4 mb-3">
+          <label class="form-label" for="item_quantity">Quantity</label>
+          <input type="number" class="form-control" id="item_quantity" data-cy="item-quantity" formControlName="quantity" min="1" />
+          @if (form.controls.quantity.touched && form.controls.quantity.errors?.required) {
+            <small class="form-text text-danger">This field is required.</small>
+          }
+        </div>
+        <div class="col-md-4 mb-3">
+          <label class="form-label" for="item_unitPrice">Unit Price</label>
+          <input
+            type="number"
+            class="form-control"
+            id="item_unitPrice"
+            data-cy="item-unitPrice"
+            formControlName="unitPrice"
+            min="0"
+            step="0.01"
+          />
+          @if (form.controls.unitPrice.touched && form.controls.unitPrice.errors?.required) {
+            <small class="form-text text-danger">This field is required.</small>
+          }
+        </div>
+        <div class="col-md-4 mb-3">
+          <label class="form-label" for="item_subtotal">Subtotal</label>
+          <input
+            type="number"
+            class="form-control"
+            id="item_subtotal"
+            data-cy="item-subtotal"
+            formControlName="subtotal"
+            [readonly]="true"
+          />
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-cy="cancelItem" [disabled]="isSaving" (click)="cancelEdit()">
+      <fa-icon icon="ban"></fa-icon>&nbsp;<span>Cancel</span>
+    </button>
+    <button type="submit" form="invoiceItemForm" class="btn btn-primary" data-cy="saveItem" [disabled]="form.invalid || isSaving">
+      <fa-icon icon="save"></fa-icon>&nbsp;<span>Save</span>
+    </button>
+  </div>
+} @else {
+  <div class="modal-body">
+    <jhi-alert-error></jhi-alert-error>
+    <jhi-alert></jhi-alert>
+
+    @if (items?.length === 0) {
+      <div class="alert alert-warning" data-cy="noItems">No items found</div>
+    }
+
+    @if (items && items.length > 0) {
+      <div class="table-responsive">
+        <table class="table table-striped">
+          <thead>
+            <tr>
+              <th scope="col">Type</th>
+              <th scope="col">Description</th>
+              <th scope="col" class="text-end">Qty</th>
+              <th scope="col" class="text-end">Unit Price</th>
+              <th scope="col" class="text-end">Subtotal</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items; track item.id) {
+              <tr data-cy="itemRow">
+                <td>{{ item.type }}</td>
+                <td>{{ item.description }}</td>
+                <td class="text-end">{{ item.quantity }}</td>
+                <td class="text-end">{{ item.unitPrice }}</td>
+                <td class="text-end">{{ item.subtotal }}</td>
+                <td class="text-end">
+                  <div class="btn-group">
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-sm"
+                      data-cy="editItem"
+                      title="Edit"
+                      aria-label="Edit"
+                      (click)="edit(item)"
+                    >
+                      <fa-icon icon="pencil-alt"></fa-icon>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-danger btn-sm"
+                      data-cy="deleteItem"
+                      title="Delete"
+                      aria-label="Delete"
+                      (click)="delete(item)"
+                    >
+                      <fa-icon icon="times"></fa-icon>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-cy="closeItems" (click)="close()">Close</button>
+    <button type="button" class="btn btn-primary" data-cy="addItem" [disabled]="!items || isLoading" (click)="add()">
+      <fa-icon icon="plus"></fa-icon>&nbsp;<span>Add item</span>
+    </button>
+  </div>
+}

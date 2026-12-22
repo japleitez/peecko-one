@@ -14,10 +14,13 @@ import { EntityArrayResponseType, ApsPlanService } from '../service/aps-plan.ser
 import { ApsPlanDeleteDialogComponent } from '../delete/aps-plan-delete-dialog.component';
 import { NgIf } from '@angular/common';
 import { MatInputModule } from '@angular/material/input';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { PlanState } from '../../enumerations/plan-state.model';
 import dayjs from 'dayjs/esm';
 import { DATE_FORMAT, DATE_TIME_FORMAT } from '../../../config/input.constants';
 import { CustomerData } from '../../customer/service/customer.data';
+import { ICustomer } from '../../customer/customer.model';
+import { CustomerService } from '../../customer/service/customer.service';
 import { ApsPlanData } from '../service/aps-plan.data';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 
@@ -36,6 +39,7 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
     FormatMediumDatePipe,
     NgIf,
     MatInputModule,
+    MatAutocompleteModule,
     ReactiveFormsModule,
     NgbInputDatepicker,
     FaIconComponent,
@@ -51,14 +55,18 @@ export class ApsPlanComponent implements OnInit {
 
   customerCode: string | null | undefined = null;
   contract: string | null | undefined = null;
-  state: string | null | undefined = null;
+  /** Only active plans are listed until another state is chosen. */
+  state: string | null | undefined = PlanState.ACTIVE;
   starts: string | null | undefined = null;
   ends: string | null | undefined = null;
   stateValues: string[] = Object.keys(PlanState);
+  /** Suggestions for the customer code filter. */
+  customers: ICustomer[] = [];
 
   constructor(
     protected apsPlanService: ApsPlanService,
     protected customerData: CustomerData,
+    protected customerService: CustomerService,
     protected apsPlanData: ApsPlanData,
     protected activatedRoute: ActivatedRoute,
     public router: Router,
@@ -72,13 +80,23 @@ export class ApsPlanComponent implements OnInit {
   trackId = (_index: number, item: IApsPlan): number => this.apsPlanService.getApsPlanIdentifier(item);
 
   ngOnInit(): void {
+    this.customerService.queryActive().subscribe(res => (this.customers = res.body ?? []));
     this.load();
+  }
+
+  /** Customers whose code or name contains the text typed in the customer code filter (case-insensitive). */
+  get filteredCustomers(): ICustomer[] {
+    const typed = this.customerCode?.trim().toLowerCase();
+    if (!typed) {
+      return this.customers;
+    }
+    return this.customers.filter(c => [c.code, c.name].some(text => text?.toLowerCase().includes(typed)));
   }
 
   resetSearchForm(): void {
     this.customerCode = null;
     this.contract = null;
-    this.state = null;
+    this.state = PlanState.ACTIVE;
     this.starts = null;
     this.ends = null;
   }

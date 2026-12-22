@@ -6,15 +6,16 @@ import { finalize } from 'rxjs/operators';
 
 import SharedModule from 'app/shared/shared.module';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
 import { IApsOrder } from 'app/entities/aps-order/aps-order.model';
 import { ApsOrderService } from 'app/entities/aps-order/service/aps-order.service';
-import { ProductType } from 'app/entities/enumerations/product-type.model';
-import { IInvoiceItem, NewInvoiceItem } from 'app/entities/invoice-item/invoice-item.model';
+import { IInvoiceItem } from 'app/entities/invoice-item/invoice-item.model';
 import { InvoiceItemService } from 'app/entities/invoice-item/service/invoice-item.service';
 import { IInvoice, INVOICE_ACCESS, InvoiceAccess } from '../invoice.model';
 import { InvoiceService } from '../service/invoice.service';
 import { InvoiceFormService, InvoiceFormGroup } from './invoice-form.service';
+import { InvoiceItemsDialogComponent } from '../items/invoice-items-dialog.component';
 
 @Component({
   standalone: true,
@@ -30,10 +31,6 @@ export class InvoiceUpdateComponent implements OnInit {
   planContract: string | null = null;
   invoiceItems: IInvoiceItem[] = [];
 
-  productTypes = Object.keys(ProductType) as Array<keyof typeof ProductType>;
-  newItem = { type: 'APP' as keyof typeof ProductType, description: '', quantity: 1, unitPrice: 0 };
-  isAddingItem = false;
-
   apsOrdersSharedCollection: IApsOrder[] = [];
 
   editForm: InvoiceFormGroup = this.invoiceFormService.createInvoiceFormGroup(undefined, this.getInvoiceAccess());
@@ -44,13 +41,10 @@ export class InvoiceUpdateComponent implements OnInit {
     protected invoiceItemService: InvoiceItemService,
     protected apsOrderService: ApsOrderService,
     protected activatedRoute: ActivatedRoute,
+    protected modalService: NgbModal,
   ) {}
 
   compareApsOrder = (o1: IApsOrder | null, o2: IApsOrder | null): boolean => this.apsOrderService.compareApsOrder(o1, o2);
-
-  get itemSubtotal(): number {
-    return Math.round(this.newItem.quantity * this.newItem.unitPrice * 100) / 100;
-  }
 
   ngOnInit(): void {
     const state = history.state;
@@ -79,37 +73,26 @@ export class InvoiceUpdateComponent implements OnInit {
     }
   }
 
-  deleteItem(item: IInvoiceItem): void {
-    this.invoiceItemService.delete(item.id).subscribe({
-      next: () => {
-        this.invoiceItems = this.invoiceItems.filter(i => i.id !== item.id);
-        this.recalculateTotals();
-      },
-    });
-  }
-
-  addItem(): void {
+  /**
+   * Opens the items popup. Items are saved from there directly; if any changed, the list is reloaded when it closes
+   * and the totals of this form are recalculated (they are saved with the invoice).
+   */
+  manageItems(): void {
     if (!this.invoice?.id) {
       return;
     }
-    const item: NewInvoiceItem = {
-      id: null,
-      type: this.newItem.type,
-      description: this.newItem.description,
-      quantity: this.newItem.quantity,
-      unitPrice: this.newItem.unitPrice,
-      subtotal: this.itemSubtotal,
-      invoice: { id: this.invoice.id } as IInvoice,
-    };
-    this.invoiceItemService.create(item).subscribe({
-      next: res => {
-        if (res.body) {
-          this.invoiceItems = [...this.invoiceItems, res.body];
-          this.recalculateTotals();
-          this.newItem = { type: 'APP', description: '', quantity: 1, unitPrice: 0 };
-          this.isAddingItem = false;
-        }
-      },
+    const modalRef = this.modalService.open(InvoiceItemsDialogComponent, {
+      size: 'xl',
+      backdrop: 'static',
+      keyboard: false,
+      scrollable: true,
+    });
+    const dialog: InvoiceItemsDialogComponent = modalRef.componentInstance;
+    dialog.invoice = this.invoice;
+    modalRef.hidden.subscribe(() => {
+      if (dialog.changed) {
+        this.loadItems();
+      }
     });
   }
 
@@ -119,6 +102,15 @@ export class InvoiceUpdateComponent implements OnInit {
     const vat = Math.round(subtotal * (vatRate / 100) * 100) / 100;
     const total = Math.round((subtotal + vat) * 100) / 100;
     this.editForm.patchValue({ subtotal, vat, total });
+  }
+
+  protected loadItems(): void {
+    if (this.invoice?.id) {
+      this.invoiceItemService.query({ invoiceId: this.invoice.id }).subscribe(res => {
+        this.invoiceItems = res.body ?? [];
+        this.recalculateTotals();
+      });
+    }
   }
 
   protected subscribeToSaveResponse(result: Observable<HttpResponse<IInvoice>>): void {

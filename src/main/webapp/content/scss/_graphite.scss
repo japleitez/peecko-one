@@ -133,6 +133,11 @@ html {
   --mdc-dialog-supporting-text-color: #{$graphite-text};
 }
 
+/* autocomplete panels marked compact-options (e.g. the customer filter on the plans dashboard): smaller option text */
+.mat-mdc-autocomplete-panel.compact-options {
+  --mat-option-label-text-size: 0.85rem;
+}
+
 .mat-mdc-form-field {
   --mdc-filled-text-field-container-color: #{$graphite-field};
   --mdc-filled-text-field-disabled-container-color: #{$graphite-surface};
