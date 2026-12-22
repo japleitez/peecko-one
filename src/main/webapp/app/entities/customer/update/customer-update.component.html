@@ -5,9 +5,9 @@
       <div>
         <jhi-alert-error></jhi-alert-error>
 
-        <!-- Three columns on extra large screens, two on large ones with the contacts below, stacked on smaller ones -->
+        <!-- Three equal columns on extra large screens (the third goes below the first two on smaller ones), then Record Details across all of them -->
         <div class="row">
-          <div class="col-xl-10">
+          <div class="col-xl-8">
             <div class="row">
               <!-- General Information -->
               <fieldset
@@ -163,139 +163,138 @@
                     id="field_notes"
                     data-cy="notes"
                     formControlName="notes"
-                    rows="3"
+                    rows="2"
                     jhiAutoResize
                   ></textarea>
-                </div>
-              </fieldset>
-
-              <!-- Lifecycle (system-managed, read-only) -->
-              <fieldset
-                class="col-lg-6 mb-4"
-                data-cy="sectionLifecycle"
-                *ngIf="ua.trialed.visible || ua.activated.visible || ua.closed.visible"
-              >
-                <legend class="fs-5 border-bottom pb-2 mb-3">Lifecycle</legend>
-
-                <div class="row">
-                  <div class="col-md-6 mb-3" *ngIf="ua.trialed.visible">
-                    <label class="form-label" for="field_trialed">Trialed</label>
-                    <div class="d-flex">
-                      <input
-                        id="field_trialed"
-                        data-cy="trialed"
-                        type="datetime-local"
-                        class="form-control"
-                        name="trialed"
-                        formControlName="trialed"
-                        placeholder="YYYY-MM-DD HH:mm"
-                      />
-                    </div>
-                  </div>
-
-                  <div class="col-md-6 mb-3" *ngIf="ua.activated.visible">
-                    <label class="form-label" for="field_activated">Activated</label>
-                    <div class="d-flex">
-                      <input
-                        id="field_activated"
-                        data-cy="activated"
-                        type="datetime-local"
-                        class="form-control"
-                        name="activated"
-                        formControlName="activated"
-                        placeholder="YYYY-MM-DD HH:mm"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div class="mb-3" *ngIf="ua.closed.visible">
-                  <label class="form-label" for="field_closed">Closed</label>
-                  <input
-                    id="field_closed"
-                    data-cy="closed"
-                    type="datetime-local"
-                    class="form-control"
-                    name="closed"
-                    formControlName="closed"
-                    placeholder="YYYY-MM-DD HH:mm"
-                  />
-                </div>
-              </fieldset>
-
-              <!-- Record Details (system-managed, read-only) -->
-              <fieldset class="col-lg-6 mb-4" data-cy="sectionRecord" *ngIf="ua.id.visible || ua.created.visible || ua.updated.visible">
-                <legend class="fs-5 border-bottom pb-2 mb-3">Record Details</legend>
-
-                <div class="mb-3" *ngIf="ua.id.visible">
-                  <label class="form-label" for="field_id">Customer ID</label>
-                  <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
-                </div>
-
-                <div class="row">
-                  <div class="col-md-6 mb-3" *ngIf="ua.created.visible">
-                    <label class="form-label" for="field_created">Created</label>
-                    <div class="d-flex">
-                      <input
-                        id="field_created"
-                        data-cy="created"
-                        type="datetime-local"
-                        class="form-control"
-                        name="created"
-                        formControlName="created"
-                        placeholder="YYYY-MM-DD HH:mm"
-                      />
-                    </div>
-                  </div>
-
-                  <div class="col-md-6 mb-3" *ngIf="ua.updated.visible">
-                    <label class="form-label" for="field_updated">Updated</label>
-                    <div class="d-flex">
-                      <input
-                        id="field_updated"
-                        data-cy="updated"
-                        type="datetime-local"
-                        class="form-control"
-                        name="updated"
-                        formControlName="updated"
-                        placeholder="YYYY-MM-DD HH:mm"
-                      />
-                    </div>
-                  </div>
                 </div>
               </fieldset>
             </div>
           </div>
 
-          <!-- Contacts (third column; edited and saved in a popup) -->
-          <fieldset class="col-xl-2 mb-4" data-cy="sectionContacts" *ngIf="ua.contacts.visible">
-            <legend class="fs-5 border-bottom pb-2 mb-3">Contacts</legend>
+          <!-- Third column: lifecycle and contacts -->
+          <div class="col-xl-4">
+            <!-- Lifecycle (system-managed, read-only) -->
+            <fieldset class="mb-4" data-cy="sectionLifecycle" *ngIf="ua.trialed.visible || ua.activated.visible || ua.closed.visible">
+              <legend class="fs-5 border-bottom pb-2 mb-3">Lifecycle</legend>
 
-            @if (customer) {
-              @if (contacts.length > 0) {
-                <ul class="list-unstyled">
-                  @for (contact of contacts; track contact.id) {
-                    <li class="mb-2 text-break" data-cy="customerContact">
-                      <div>
-                        {{ contact.name }} <span class="badge bg-secondary">{{ contact.type }}</span>
-                      </div>
-                      @if (contact.email) {
-                        <small class="text-body-secondary">{{ contact.email }}</small>
-                      }
-                    </li>
-                  }
-                </ul>
+              <div class="row">
+                <div class="col-md-6 col-xl-12 mb-3" *ngIf="ua.trialed.visible">
+                  <label class="form-label" for="field_trialed">Trialed</label>
+                  <div class="d-flex">
+                    <input
+                      id="field_trialed"
+                      data-cy="trialed"
+                      type="datetime-local"
+                      class="form-control"
+                      name="trialed"
+                      formControlName="trialed"
+                      placeholder="YYYY-MM-DD HH:mm"
+                    />
+                  </div>
+                </div>
+
+                <div class="col-md-6 col-xl-12 mb-3" *ngIf="ua.activated.visible">
+                  <label class="form-label" for="field_activated">Activated</label>
+                  <div class="d-flex">
+                    <input
+                      id="field_activated"
+                      data-cy="activated"
+                      type="datetime-local"
+                      class="form-control"
+                      name="activated"
+                      formControlName="activated"
+                      placeholder="YYYY-MM-DD HH:mm"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="mb-3" *ngIf="ua.closed.visible">
+                <label class="form-label" for="field_closed">Closed</label>
+                <input
+                  id="field_closed"
+                  data-cy="closed"
+                  type="datetime-local"
+                  class="form-control"
+                  name="closed"
+                  formControlName="closed"
+                  placeholder="YYYY-MM-DD HH:mm"
+                />
+              </div>
+            </fieldset>
+
+            <!-- Contacts (edited and saved in a popup) -->
+            <fieldset class="mb-4" data-cy="sectionContacts" *ngIf="ua.contacts.visible">
+              <legend class="fs-5 border-bottom pb-2 mb-3">Contacts</legend>
+
+              @if (customer) {
+                @if (contacts.length > 0) {
+                  <ul class="list-unstyled">
+                    @for (contact of contacts; track contact.id) {
+                      <li class="mb-2 text-break" data-cy="customerContact">
+                        <div>
+                          {{ contact.name }} <span class="badge bg-secondary">{{ contact.type }}</span>
+                        </div>
+                        @if (contact.email) {
+                          <small class="text-body-secondary">{{ contact.email }}</small>
+                        }
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p>No contacts yet.</p>
+                }
+                @if (!ua.contacts.disabled) {
+                  <button type="button" class="btn btn-secondary btn-sm" data-cy="manageContacts" (click)="manageContacts()">
+                    <fa-icon icon="users"></fa-icon>&nbsp;<span>Manage contacts</span>
+                  </button>
+                }
               } @else {
-                <p>No contacts yet.</p>
+                <p>Save the customer first, then edit it to add contacts.</p>
               }
-              @if (!ua.contacts.disabled) {
-                <button type="button" class="btn btn-secondary btn-sm" data-cy="manageContacts" (click)="manageContacts()">
-                  <fa-icon icon="users"></fa-icon>&nbsp;<span>Manage contacts</span>
-                </button>
-              }
-            } @else {
-              <p>Save the customer first, then edit it to add contacts.</p>
-            }
+            </fieldset>
+          </div>
+
+          <!-- Record Details (system-managed, read-only; spans all columns) -->
+          <fieldset class="col-12 mb-4" data-cy="sectionRecord" *ngIf="ua.id.visible || ua.created.visible || ua.updated.visible">
+            <legend class="fs-5 border-bottom pb-2 mb-3">Record Details</legend>
+
+            <div class="row">
+              <div class="col-md-4 mb-3" *ngIf="ua.id.visible">
+                <label class="form-label" for="field_id">Customer ID</label>
+                <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
+              </div>
+
+              <div class="col-md-4 mb-3" *ngIf="ua.created.visible">
+                <label class="form-label" for="field_created">Created</label>
+                <div class="d-flex">
+                  <input
+                    id="field_created"
+                    data-cy="created"
+                    type="datetime-local"
+                    class="form-control"
+                    name="created"
+                    formControlName="created"
+                    placeholder="YYYY-MM-DD HH:mm"
+                  />
+                </div>
+              </div>
+
+              <div class="col-md-4 mb-3" *ngIf="ua.updated.visible">
+                <label class="form-label" for="field_updated">Updated</label>
+                <div class="d-flex">
+                  <input
+                    id="field_updated"
+                    data-cy="updated"
+                    type="datetime-local"
+                    class="form-control"
+                    name="updated"
+                    formControlName="updated"
+                    placeholder="YYYY-MM-DD HH:mm"
+                  />
+                </div>
+              </div>
+            </div>
           </fieldset>
         </div>
       </div>
