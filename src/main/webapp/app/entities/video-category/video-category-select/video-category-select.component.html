@@ -1,12 +1,20 @@
-<mat-form-field class="w-50" subscriptSizing="dynamic">
-  <mat-label>Category</mat-label>
-  <input type="text" matInput placeholder="" aria-label="Agency" [formControl]="control" [matAutocomplete]="auto" (blur)="onBlur()" />
+<div [class]="cl">
+  <label class="form-label" [for]="inputId">Category</label>
+  <input
+    type="text"
+    class="form-control"
+    [id]="inputId"
+    [formControl]="control"
+    [matAutocomplete]="auto"
+    [class.is-invalid]="control.hasError('selectionRequired') && control.touched"
+    (blur)="onBlur()"
+  />
   <mat-autocomplete #auto="matAutocomplete" [displayWith]="displayName" (closed)="resolveTypedText()">
     @for (category of filteredVideoCategories | async; track category) {
       <mat-option [value]="category">{{ category.title }}</mat-option>
     }
   </mat-autocomplete>
-  @if (control.hasError('selectionRequired')) {
-    <mat-error>Select a category from the list</mat-error>
+  @if (control.hasError('selectionRequired') && control.touched) {
+    <small class="form-text text-danger">Select a category from the list</small>
   }
-</mat-form-field>
+</div>

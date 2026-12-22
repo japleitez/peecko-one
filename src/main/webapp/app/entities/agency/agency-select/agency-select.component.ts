@@ -7,22 +7,19 @@ import { map, startWith } from 'rxjs/operators';
 import { resolveTypedSelection, selectionRequiredValidator } from 'app/shared/autocomplete/autocomplete-selection';
 import { AsyncPipe } from '@angular/common';
 import { MatAutocompleteModule, MatAutocompleteTrigger } from '@angular/material/autocomplete';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 
 @Component({
   selector: 'jhi-agency-select',
   standalone: true,
-  imports: [AsyncPipe, ReactiveFormsModule, MatAutocompleteModule, MatFormFieldModule, MatInputModule],
+  imports: [AsyncPipe, ReactiveFormsModule, MatAutocompleteModule],
   templateUrl: './agency-select.component.html',
   styleUrl: './agency-select.component.scss',
-  // the global preserveWhitespaces option would keep the whitespace around <mat-error> inside @if as extra nodes,
-  // which stops mat-form-field from projecting the error into its error slot (NG8011)
-  preserveWhitespaces: false,
 })
 export class AgencySelectComponent implements OnInit {
   @Input() control: FormControl<IAgency | string | null> = new FormControl('');
   @Input() cl: string = 'w-20';
+  /** id of the inner input, referenced by the label */
+  @Input() inputId: string = 'field_agencySelect';
   @Input() set disabled(value: boolean) {
     this.disableControl(value);
   }

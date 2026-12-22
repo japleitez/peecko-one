@@ -1,12 +1,20 @@
-<mat-form-field [class]="this.cl" subscriptSizing="dynamic">
-  <mat-label>Aps Plan</mat-label>
-  <input type="text" matInput placeholder="" aria-label="Aps Plan" [formControl]="control" [matAutocomplete]="auto" (blur)="onBlur()" />
+<div [class]="cl">
+  <label class="form-label" [for]="inputId">Aps Plan</label>
+  <input
+    type="text"
+    class="form-control"
+    [id]="inputId"
+    [formControl]="control"
+    [matAutocomplete]="auto"
+    [class.is-invalid]="control.hasError('selectionRequired') && control.touched"
+    (blur)="onBlur()"
+  />
   <mat-autocomplete #auto="matAutocomplete" [displayWith]="displayName" (closed)="resolveTypedText()">
     @for (plan of filteredPlans | async; track plan) {
       <mat-option [value]="plan">{{ plan.contract }}</mat-option>
     }
   </mat-autocomplete>
-  @if (control.hasError('selectionRequired')) {
-    <mat-error>Select a plan from the list</mat-error>
+  @if (control.hasError('selectionRequired') && control.touched) {
+    <small class="form-text text-danger">Select a plan from the list</small>
   }
-</mat-form-field>
+</div>

@@ -157,7 +157,15 @@
 
                 <div class="mb-3" *ngIf="ua.notes.visible">
                   <label class="form-label" for="field_notes">Notes</label>
-                  <input type="text" class="form-control" name="notes" id="field_notes" data-cy="notes" formControlName="notes" />
+                  <textarea
+                    class="form-control"
+                    name="notes"
+                    id="field_notes"
+                    data-cy="notes"
+                    formControlName="notes"
+                    rows="3"
+                    jhiAutoResize
+                  ></textarea>
                 </div>
               </fieldset>
 

@@ -17,8 +17,9 @@
             <legend class="fs-5 border-bottom pb-2 mb-3">General Information</legend>
 
             <div class="mb-3" *ngIf="ua.customer.visible">
-              <div class="d-flex align-items-center gap-2">
+              <div class="d-flex align-items-end gap-2">
                 <jhi-customer-selector
+                  class="flex-grow-1"
                   [control]="customerControl()"
                   [required]="false"
                   [cl]="'w-100'"

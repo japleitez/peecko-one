@@ -73,7 +73,15 @@
         </div>
         <div class="col-12 mb-3">
           <label class="form-label" for="contact_notes">Notes</label>
-          <input type="text" class="form-control" id="contact_notes" data-cy="contact-notes" formControlName="notes" maxlength="255" />
+          <textarea
+            class="form-control"
+            id="contact_notes"
+            data-cy="contact-notes"
+            formControlName="notes"
+            maxlength="255"
+            rows="3"
+            jhiAutoResize
+          ></textarea>
         </div>
       </div>
     </form>

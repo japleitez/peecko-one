@@ -8,23 +8,20 @@ import { IApsPlan } from '../aps-plan.model';
 import { ApsPlanService } from '../service/aps-plan.service';
 import { AsyncPipe } from '@angular/common';
 import { MatAutocompleteModule, MatAutocompleteTrigger } from '@angular/material/autocomplete';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { MatOptionModule } from '@angular/material/core';
 
 @Component({
   selector: 'jhi-aps-plan-select',
   standalone: true,
-  imports: [AsyncPipe, MatAutocompleteModule, MatFormFieldModule, MatInputModule, MatOptionModule, ReactiveFormsModule],
+  imports: [AsyncPipe, MatAutocompleteModule, MatOptionModule, ReactiveFormsModule],
   templateUrl: './aps-plan-select.component.html',
   styleUrl: './aps-plan-select.component.scss',
-  // the global preserveWhitespaces option would keep the whitespace around <mat-error> inside @if as extra nodes,
-  // which stops mat-form-field from projecting the error into its error slot (NG8011)
-  preserveWhitespaces: false,
 })
 export class ApsPlanSelectComponent implements OnInit {
   @Input() control: FormControl<IApsPlan | string | null> = new FormControl('');
   @Input() cl: string = 'w-20';
+  /** id of the inner input, referenced by the label */
+  @Input() inputId: string = 'field_apsPlanSelect';
   @Input() set disabled(value: boolean) {
     this.disableControl(value);
   }

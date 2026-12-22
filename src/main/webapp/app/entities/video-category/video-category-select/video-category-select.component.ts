@@ -2,8 +2,6 @@ import { Component, Input, OnInit, ViewChild } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocompleteModule, MatAutocompleteTrigger } from '@angular/material/autocomplete';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { Observable, tap } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
 import { resolveTypedSelection, selectionRequiredValidator } from 'app/shared/autocomplete/autocomplete-selection';
@@ -13,15 +11,15 @@ import { VideoCategoryArrayResponseType, VideoCategoryService } from '../service
 @Component({
   selector: 'jhi-video-category-select',
   standalone: true,
-  imports: [AsyncPipe, ReactiveFormsModule, MatAutocompleteModule, MatFormFieldModule, MatInputModule],
+  imports: [AsyncPipe, ReactiveFormsModule, MatAutocompleteModule],
   templateUrl: './video-category-select.component.html',
   styleUrl: './video-category-select.component.scss',
-  // the global preserveWhitespaces option would keep the whitespace around <mat-error> inside @if as extra nodes,
-  // which stops mat-form-field from projecting the error into its error slot (NG8011)
-  preserveWhitespaces: false,
 })
 export class VideoCategorySelectComponent implements OnInit {
   @Input() control: FormControl<IVideoCategory | string | null> = new FormControl('');
+  @Input() cl: string = 'w-50';
+  /** id of the inner input, referenced by the label */
+  @Input() inputId: string = 'field_videoCategorySelect';
   @Input() set disabled(value: boolean) {
     this.disableControl(value);
   }

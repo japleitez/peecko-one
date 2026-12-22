@@ -60,10 +60,14 @@
             </div>
           </fieldset>
 
+          <!-- Pricing & Validity -->
           <div class="col-lg-6">
-            <!-- Pricing -->
-            <fieldset class="mb-4" data-cy="sectionPricing" *ngIf="ua.pricing.visible || ua.unitPrice.visible">
-              <legend class="fs-5 border-bottom pb-2 mb-3">Pricing</legend>
+            <fieldset
+              class="mb-4"
+              data-cy="sectionPricing"
+              *ngIf="ua.pricing.visible || ua.unitPrice.visible || ua.starts.visible || ua.ends.visible"
+            >
+              <legend class="fs-5 border-bottom pb-2 mb-3">Pricing &amp; Validity</legend>
 
               <div class="row">
                 <div class="col-md-6 mb-3" *ngIf="ua.pricing.visible">
@@ -88,11 +92,6 @@
                   />
                 </div>
               </div>
-            </fieldset>
-
-            <!-- Validity -->
-            <fieldset class="mb-4" data-cy="sectionValidity" *ngIf="ua.starts.visible || ua.ends.visible">
-              <legend class="fs-5 border-bottom pb-2 mb-3">Validity</legend>
 
               <div class="row">
                 <div class="col-md-6 mb-3" *ngIf="ua.starts.visible">
@@ -148,8 +147,8 @@
                 id="field_notes"
                 data-cy="notes"
                 formControlName="notes"
-                cols="40"
-                rows="4"
+                rows="3"
+                jhiAutoResize
               ></textarea>
             </div>
           </fieldset>
