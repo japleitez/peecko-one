@@ -10,11 +10,19 @@
         <option [value]="customerState">{{ customerState }}</option>
       }
     </select>
-    <input id="customer_name" matInput placeholder="name" [(ngModel)]="name" class="form-text me-2" />
+    <input
+      id="customer_name"
+      matInput
+      placeholder="name"
+      [(ngModel)]="name"
+      class="form-text me-2"
+      size="40"
+      title="At least 2 characters"
+    />
 
-    <input id="customer_code" matInput placeholder="code" [(ngModel)]="code" class="form-text me-2" />
+    <input id="customer_code" matInput placeholder="code" [(ngModel)]="code" class="form-text me-2" title="At least 2 characters" />
 
-    <button class="btn btn-info me-2" (click)="load()" [disabled]="isLoading">
+    <button class="btn btn-info me-2" (click)="load()" [disabled]="isLoading || !canSearch">
       <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
     </button>
 

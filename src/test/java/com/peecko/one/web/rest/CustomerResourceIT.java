@@ -303,6 +303,19 @@ class CustomerResourceIT {
 
     @Test
     @Transactional
+    void searchCustomersIgnoresCase() throws Exception {
+        customerRepository.saveAndFlush(customer);
+
+        for (String param : List.of("code", "name")) {
+            restCustomerMockMvc
+                .perform(get(ENTITY_API_URL).param(param, "aaaa"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.[*].id").value(hasItem(customer.getId().intValue())));
+        }
+    }
+
+    @Test
+    @Transactional
     void getAllCustomers() throws Exception {
         // Initialize the database
         customerRepository.saveAndFlush(customer);

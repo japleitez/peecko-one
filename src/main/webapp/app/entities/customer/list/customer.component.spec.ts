@@ -80,6 +80,32 @@ describe('Customer Management Component', () => {
     });
   });
 
+  it('should search by name and code from 2 characters', () => {
+    comp.name = ' ac ';
+    comp.code = 'PK';
+
+    comp.load();
+
+    expect(comp.canSearch).toBe(true);
+    expect(service.query).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'ac', code: 'PK' }));
+  });
+
+  it.each(['name', 'code'] as const)('should not search by a 1 character %s', field => {
+    comp[field] = 'a';
+
+    comp.load();
+
+    expect(comp.canSearch).toBe(false);
+    expect(service.query).toHaveBeenLastCalledWith(expect.not.objectContaining({ [field]: expect.anything() }));
+  });
+
+  it('should allow searching with empty filters', () => {
+    comp.name = '';
+    comp.code = null;
+
+    expect(comp.canSearch).toBe(true);
+  });
+
   it('should load a page', () => {
     // WHEN
     comp.navigateToPage(1);

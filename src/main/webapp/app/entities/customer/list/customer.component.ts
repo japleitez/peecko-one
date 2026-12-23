@@ -22,6 +22,9 @@ import { MatInputModule } from '@angular/material/input';
 import { CustomerState } from '../../enumerations/customer-state.model';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 
+/** Minimum number of characters the name and code filters need before they are searched. */
+const MIN_SEARCH_LENGTH = 2;
+
 @Component({
   standalone: true,
   selector: 'jhi-customer',
@@ -72,6 +75,11 @@ export class CustomerComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+  }
+
+  /** False while the name or the code filter holds text that is too short to search; empty filters are fine. */
+  get canSearch(): boolean {
+    return [this.name, this.code].every(text => !text?.trim() || this.toSearchTerm(text));
   }
 
   resetSearchForm(): void {
@@ -174,16 +182,24 @@ export class CustomerComponent implements OnInit {
       size: this.itemsPerPage,
       sort: this.getSortQueryParam(predicate, ascending),
     };
-    if (this.code) {
-      queryObject.code = this.code;
+    const code = this.toSearchTerm(this.code);
+    if (code) {
+      queryObject.code = code;
     }
-    if (this.name) {
-      queryObject.name = this.name;
+    const name = this.toSearchTerm(this.name);
+    if (name) {
+      queryObject.name = name;
     }
     if (this.state) {
       queryObject.state = this.state;
     }
     return this.customerService.query(queryObject).pipe(tap(() => (this.isLoading = false)));
+  }
+
+  /** Returns the trimmed filter text, or null when it is too short to search. */
+  protected toSearchTerm(text: string | null | undefined): string | null {
+    const term = text?.trim() ?? '';
+    return term.length >= MIN_SEARCH_LENGTH ? term : null;
   }
 
   protected handleNavigation(page = this.page, predicate?: string, ascending?: boolean): void {
