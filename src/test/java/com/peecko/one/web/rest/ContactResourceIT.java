@@ -28,6 +28,7 @@ import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -152,6 +153,57 @@ class ContactResourceIT {
 
         contact = createEntity(em);
         contact.setCustomer(customer);
+
+        Agency agency = assignAgency(customer);
+        when(userService.getCurrentAgencyId()).thenReturn(agency.getId());
+    }
+
+    @Test
+    @Transactional
+    void deniesAccessToContactsOfAnotherAgency() throws Exception {
+        contactRepository.saveAndFlush(contact);
+        em.detach(contact);
+        Long id = contact.getId();
+        byte[] body = TestUtil.convertObjectToJsonBytes(contact.name(UPDATED_NAME));
+        byte[] newContact = TestUtil.convertObjectToJsonBytes(createEntity(em).customer(customer));
+        long count = contactRepository.count();
+        when(userService.getCurrentAgencyId()).thenReturn(customer.getAgency().getId() + 1);
+
+        restContactMockMvc.perform(get(ENTITY_API_URL_ID, id)).andExpect(status().isNotFound());
+        restContactMockMvc
+            .perform(put(ENTITY_API_URL_ID, id).contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+        restContactMockMvc
+            .perform(patch(ENTITY_API_URL_ID, id).contentType("application/merge-patch+json").content(body))
+            .andExpect(status().isBadRequest());
+        restContactMockMvc
+            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(newContact))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("Customer not found"));
+        restContactMockMvc.perform(delete(ENTITY_API_URL_ID, id));
+
+        em.flush();
+        em.clear();
+        assertThat(contactRepository.count()).isEqualTo(count);
+        assertThat(contactRepository.findById(id).orElseThrow().getName()).isEqualTo(DEFAULT_NAME);
+    }
+
+    @Test
+    @Transactional
+    void cannotMoveContactToCustomerOfAnotherAgency() throws Exception {
+        contactRepository.saveAndFlush(contact);
+        em.detach(contact);
+        Customer foreign = CustomerResourceIT.createEntity(em).code("OTHER");
+        assignAgency(foreign);
+
+        restContactMockMvc
+            .perform(
+                put(ENTITY_API_URL_ID, contact.getId())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(TestUtil.convertObjectToJsonBytes(contact.customer(foreign)))
+            )
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("Customer not found"));
     }
 
     @Test
@@ -235,9 +287,11 @@ class ContactResourceIT {
     @Transactional
     void getAllContacts() throws Exception {
         // Initialize the database
+        Agency agency = assignAgency(customer);
+        when(userService.getCurrentAgencyId()).thenReturn(agency.getId());
         contactRepository.saveAndFlush(contact);
 
-        String params = "?customerCode" + customer.getCode();
+        String params = "?customerCode=" + customer.getCode();
 
         // Get all the contactList
         restContactMockMvc
@@ -259,13 +313,34 @@ class ContactResourceIT {
 
     @Test
     @Transactional
+    void searchesContactsWithinTheCurrentAgency() throws Exception {
+        Agency agency = assignAgency(customer);
+        contactRepository.saveAndFlush(contact);
+        Customer other = customerRepository.saveAndFlush(CustomerResourceIT.createEntity(em).agency(agency).code("OTHER"));
+        contactRepository.saveAndFlush(createEntity(em).customer(other));
+
+        when(userService.getCurrentAgencyId()).thenReturn(agency.getId());
+        expectContactCount(get(ENTITY_API_URL).param("customerCode", customer.getCode()), 1);
+        expectContactCount(get(ENTITY_API_URL), 2);
+
+        when(userService.getCurrentAgencyId()).thenReturn(agency.getId() + 1);
+        expectContactCount(get(ENTITY_API_URL).param("customerCode", customer.getCode()), 0);
+        expectContactCount(get(ENTITY_API_URL), 0);
+    }
+
+    private void expectContactCount(MockHttpServletRequestBuilder request, int expected) throws Exception {
+        restContactMockMvc.perform(request).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(expected));
+    }
+
+    @Test
+    @Transactional
     void getContactsByCustomerId() throws Exception {
         Agency agency = assignAgency(customer);
         when(userService.getCurrentAgencyId()).thenReturn(agency.getId());
         contactRepository.saveAndFlush(contact);
 
-        // Another customer with the same code: its contacts must not be returned
-        Customer other = customerRepository.saveAndFlush(CustomerResourceIT.createEntity(em).agency(agency));
+        // Another customer of the same agency: its contacts must not be returned
+        Customer other = customerRepository.saveAndFlush(CustomerResourceIT.createEntity(em).agency(agency).code("OTHER"));
         contactRepository.saveAndFlush(createEntity(em).customer(other));
 
         restContactMockMvc

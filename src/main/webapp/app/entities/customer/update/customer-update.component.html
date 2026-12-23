@@ -34,7 +34,15 @@
                 <div class="row">
                   <div class="col-md-6 mb-3" *ngIf="ua.code.visible">
                     <label class="form-label" for="field_code">Code</label>
-                    <input type="text" class="form-control" name="code" id="field_code" data-cy="code" formControlName="code" />
+                    <input
+                      type="text"
+                      class="form-control"
+                      name="code"
+                      id="field_code"
+                      data-cy="code"
+                      formControlName="code"
+                      [readonly]="!!customer"
+                    />
                     @if (editForm.get('code')!.invalid && (editForm.get('code')!.dirty || editForm.get('code')!.touched)) {
                       <div>
                         @if (editForm.get('code')?.errors?.required) {
@@ -80,9 +88,27 @@
                     }
                   </div>
 
-                  <div class="col-md-6 mb-3" *ngIf="ua.license.visible">
+                  <div class="col-12 mb-3" *ngIf="ua.license.visible">
                     <label class="form-label" for="field_license">License</label>
-                    <input type="text" class="form-control" name="license" id="field_license" data-cy="license" formControlName="license" />
+                    <div class="input-group">
+                      <input
+                        type="text"
+                        class="form-control"
+                        name="license"
+                        id="field_license"
+                        data-cy="license"
+                        formControlName="license"
+                      />
+                      <button
+                        type="button"
+                        class="btn btn-secondary"
+                        data-cy="generateLicenseButton"
+                        (click)="generateLicense()"
+                        [disabled]="!editForm.controls.code.value?.trim() || editForm.controls.license.disabled"
+                      >
+                        Generate License
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -299,7 +325,7 @@
         </div>
       </div>
 
-      <div>
+      <div class="d-flex justify-content-center gap-2">
         <button type="button" id="cancel-save" data-cy="entityCreateCancelButton" class="btn btn-secondary" (click)="previousState()">
           <fa-icon icon="ban"></fa-icon>&nbsp;<span>Cancel</span>
         </button>

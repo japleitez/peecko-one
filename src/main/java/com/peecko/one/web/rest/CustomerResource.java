@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -142,6 +143,18 @@ public class CustomerResource {
         List<Customer> customers = customerService.findByCustomerAndStates(CustomerState.TRIAL_ACTIVE);
         List<Customer> list = customers.stream().map(Customer::cloneForSelection).toList();
         return ResponseEntity.ok().body(list);
+    }
+
+    /**
+     * {@code GET  /customers/available-code} : get a customer code that is not used by any customer yet.
+     *
+     * @param code the preferred code.
+     * @return the preferred code if it is free, otherwise a numbered variant of it.
+     */
+    @GetMapping(value = "/available-code", produces = MediaType.TEXT_PLAIN_VALUE)
+    public String getAvailableCode(@RequestParam String code) {
+        log.debug("REST request to get an available Customer code for : {}", code);
+        return customerService.findAvailableCode(code);
     }
 
     /**

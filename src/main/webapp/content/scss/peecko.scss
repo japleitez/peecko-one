@@ -35,3 +35,8 @@ form[name='editForm'] {
     color: $graphite-accent;
   }
 }
+
+/* == space between the search fields and the "no results" message of the dashboards ==*/
+#no-result {
+  margin-top: 0.5cm;
+}

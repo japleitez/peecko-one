@@ -2,6 +2,7 @@ package com.peecko.one.service;
 
 import com.peecko.one.domain.Contact;
 import com.peecko.one.repository.ContactRepository;
+import com.peecko.one.web.rest.errors.BadRequestAlertException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -15,32 +16,43 @@ public class ContactService {
 
     private final ContactRepository contactRepository;
 
-    public ContactService(UserService userService, ContactRepository contactRepository) {
+    private final CustomerService customerService;
+
+    public ContactService(UserService userService, ContactRepository contactRepository, CustomerService customerService) {
         this.userService = userService;
         this.contactRepository = contactRepository;
+        this.customerService = customerService;
     }
 
     public Optional<Contact> loadById(Long id) {
-        List<Contact> list = contactRepository.loadById(id);
-        return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
+        return contactRepository.loadById(id, userService.getCurrentAgencyId());
     }
 
+    /** Whether the current user's agency has no contact with this id. */
     public boolean notFound(Long id) {
-        return !contactRepository.existsById(id);
+        return !contactRepository.existsInAgency(id, userService.getCurrentAgencyId());
+    }
+
+    private void validateCustomer(Contact contact) {
+        if (contact.getCustomer() == null || customerService.notFound(contact.getCustomer().getId())) {
+            throw new BadRequestAlertException("Customer not found", "contact", "customernotfound");
+        }
     }
 
     public Contact create(Contact contact) {
+        validateCustomer(contact);
         contact.setCreated(Instant.now());
         return contactRepository.save(contact);
     }
 
     public Contact update(Contact contact) {
+        validateCustomer(contact);
         contact.setUpdated(Instant.now());
         return contactRepository.save(contact);
     }
 
     public void delete(Long id) {
-        if (contactRepository.existsById(id)) {
+        if (!notFound(id)) {
             contactRepository.deleteById(id);
         }
     }
@@ -52,17 +64,21 @@ public class ContactService {
         return contactRepository.getContactsByCustomer(customerId, userService.getCurrentAgencyId());
     }
 
+    /**
+     * Contacts of the customer with the given code, or of all customers when the code is null, limited to customers of
+     * the current user's agency.
+     */
     public List<Contact> getContactsByCode(String customerCode) {
+        Long agencyId = userService.getCurrentAgencyId();
         if (Objects.nonNull(customerCode)) {
-            return contactRepository.getContactsByCustomerCode(customerCode);
+            return contactRepository.getContactsByCustomerCode(customerCode, agencyId);
         } else {
-            return contactRepository.findAll();
+            return contactRepository.getContactsByAgency(agencyId);
         }
     }
 
     public Optional<Contact> partialUpdateContact(Contact contact) {
-        return contactRepository
-            .findById(contact.getId())
+        return loadById(contact.getId())
             .map(existingContact -> {
                 if (contact.getType() != null) {
                     existingContact.setType(contact.getType());
