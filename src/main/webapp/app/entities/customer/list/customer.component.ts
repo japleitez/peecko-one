@@ -2,7 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { HttpHeaders } from '@angular/common/http';
 import { ActivatedRoute, Data, ParamMap, Router, RouterModule } from '@angular/router';
 import { combineLatest, filter, Observable, switchMap, tap } from 'rxjs';
-import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { Clipboard } from '@angular/cdk/clipboard';
+import { NgbModal, NgbTooltip } from '@ng-bootstrap/ng-bootstrap';
 
 import SharedModule from 'app/shared/shared.module';
 import { SortDirective, SortByDirective } from 'app/shared/sort';
@@ -17,13 +18,15 @@ import { CustomerArrayResponseType, CustomerService } from '../service/customer.
 import { CustomerDeleteDialogComponent } from '../delete/customer-delete-dialog.component';
 import { NgIf } from '@angular/common';
 import { CustomerData } from '../service/customer.data';
-import { ClipboardService } from '../../../shared/common/clipboard.service';
 import { MatInputModule } from '@angular/material/input';
 import { CustomerState } from '../../enumerations/customer-state.model';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 
 /** Minimum number of characters the name and code filters need before they are searched. */
 const MIN_SEARCH_LENGTH = 2;
+
+/** How long the copy confirmation stays visible, in milliseconds. */
+const COPY_MESSAGE_DURATION = 1500;
 
 @Component({
   standalone: true,
@@ -65,7 +68,7 @@ export class CustomerComponent implements OnInit {
   constructor(
     protected customerService: CustomerService,
     protected customerData: CustomerData,
-    protected clipboardService: ClipboardService,
+    protected clipboard: Clipboard,
     protected activatedRoute: ActivatedRoute,
     public router: Router,
     protected modalService: NgbModal,
@@ -228,9 +231,10 @@ export class CustomerComponent implements OnInit {
     return CUSTOMER_USER_ACCESS;
   }
 
-  protected copy(elemId: string | null | undefined): void {
-    if (elemId) {
-      this.clipboardService.copy('#' + elemId);
-    }
+  /** Copies the code to the clipboard and briefly shows the outcome next to the icon. */
+  protected copyCode(code: string, tooltip: NgbTooltip): void {
+    tooltip.ngbTooltip = this.clipboard.copy(code) ? 'Copied' : 'Copy failed';
+    tooltip.open();
+    setTimeout(() => tooltip.close(), COPY_MESSAGE_DURATION);
   }
 }

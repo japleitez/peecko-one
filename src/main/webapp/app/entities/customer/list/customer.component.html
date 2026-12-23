@@ -24,6 +24,7 @@
 
     <button class="btn btn-info me-2" (click)="load()" [disabled]="isLoading || !canSearch">
       <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
+      <span>Search</span>
     </button>
 
     <button class="btn btn-info me-2" (click)="resetSearchForm()" [disabled]="isLoading">
@@ -218,8 +219,24 @@
                   <fa-icon icon="exclamation-triangle" class="text-warning ms-1" ngbTooltip="No primary contact"></fa-icon>
                 }
               </td>
-              <td *ngIf="ua.code.listable" id="{{ customer.code }}" (click)="copy(customer.code)">
+              <td *ngIf="ua.code.listable" class="text-nowrap">
                 <span>{{ customer.code }}</span>
+                @if (customer.code) {
+                  <button
+                    type="button"
+                    class="btn btn-link btn-sm p-0 ms-1"
+                    data-cy="copyCodeButton"
+                    title="Copy code"
+                    [attr.aria-label]="'Copy code ' + customer.code"
+                    ngbTooltip="Copied"
+                    triggers="manual"
+                    container="body"
+                    #copyTooltip="ngbTooltip"
+                    (click)="copyCode(customer.code, copyTooltip)"
+                  >
+                    <fa-icon icon="copy"></fa-icon>
+                  </button>
+                }
               </td>
 
               <td class="text-end">
