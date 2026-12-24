@@ -36,7 +36,19 @@ form[name='editForm'] {
   }
 }
 
-/* == space between the search fields and the "no results" message of the dashboards ==*/
+/* == space between the Refresh/Search buttons and the alerts of the dashboards (toasts keep their fixed position) ==*/
+$dashboard-alert-spacing: 0.5cm;
+
 #no-result {
-  margin-top: 0.5cm;
+  margin-top: $dashboard-alert-spacing;
+}
+
+#page-heading,
+.dashboard-heading {
+  ~ jhi-alert,
+  ~ jhi-alert-error {
+    .alerts > div:not(.jhi-toast) .alert {
+      margin-top: $dashboard-alert-spacing;
+    }
+  }
 }

@@ -3,35 +3,27 @@
     <span>Customers</span>
   </h2>
 
-  <div class="d-flex justify-content-end">
-    <select id="customer_state" [(ngModel)]="state" class="form-text me-2">
+  <div class="d-flex justify-content-end flex-wrap gap-2">
+    <select id="customer_state" [(ngModel)]="state" class="form-text">
       <option [ngValue]="null" style="color: #999">state</option>
       @for (customerState of customerStateValues; track $index) {
         <option [value]="customerState">{{ customerState }}</option>
       }
     </select>
-    <input
-      id="customer_name"
-      matInput
-      placeholder="name"
-      [(ngModel)]="name"
-      class="form-text me-2"
-      size="40"
-      title="At least 2 characters"
-    />
+    <input id="customer_name" matInput placeholder="name" [(ngModel)]="name" class="form-text" size="40" title="At least 2 characters" />
 
-    <input id="customer_code" matInput placeholder="code" [(ngModel)]="code" class="form-text me-2" title="At least 2 characters" />
+    <input id="customer_code" matInput placeholder="code" [(ngModel)]="code" class="form-text" title="At least 2 characters" />
 
-    <button class="btn btn-info me-2" (click)="load()" [disabled]="isLoading || !canSearch">
+    <button class="btn btn-info" (click)="load()" [disabled]="isLoading || !canSearch">
       <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
-      <span>Search</span>
+      <span>Refresh</span>
     </button>
 
-    <button class="btn btn-info me-2" (click)="resetSearchForm()" [disabled]="isLoading">
+    <button class="btn btn-info" (click)="resetSearchForm()" [disabled]="isLoading">
       <fa-icon icon="times"></fa-icon>
     </button>
 
-    <button class="btn btn-info me-2" (click)="previousState()" type="submit"><fa-icon icon="arrow-left"></fa-icon> <span> </span></button>
+    <button class="btn btn-info" (click)="previousState()" type="submit"><fa-icon icon="arrow-left"></fa-icon> <span> </span></button>
 
     <button
       id="jh-create-entity"

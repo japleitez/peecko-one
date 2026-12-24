@@ -4,16 +4,16 @@
   </h2>
 
   <!-- search filters; the bottom margin keeps them clear of the results or the "no results" message -->
-  <div class="d-flex justify-content-end" style="margin-bottom: 0.5cm">
-    <input id="contract" matInput placeholder="contract" [(ngModel)]="contract" class="form-text me-2" />
+  <div class="d-flex justify-content-end flex-wrap gap-2" style="margin-bottom: 0.5cm">
+    <input id="contract" matInput placeholder="contract" [(ngModel)]="contract" class="form-text" />
 
-    <input [(ngModel)]="starts" type="text" matInput placeholder="start" class="form-text me-2" ngbDatepicker #startsDp="ngbDatepicker" />
-    <button type="button" class="btn btn-secondary me-2" (click)="startsDp.toggle()"><fa-icon icon="calendar-alt"></fa-icon></button>
+    <input [(ngModel)]="starts" type="text" matInput placeholder="start" class="form-text" ngbDatepicker #startsDp="ngbDatepicker" />
+    <button type="button" class="btn btn-secondary" (click)="startsDp.toggle()"><fa-icon icon="calendar-alt"></fa-icon></button>
 
-    <input [(ngModel)]="ends" type="text" matInput placeholder="ends" class="form-text me-2" ngbDatepicker #endsDp="ngbDatepicker" />
-    <button type="button" class="btn btn-secondary me-2" (click)="endsDp.toggle()"><fa-icon icon="calendar-alt"></fa-icon></button>
+    <input [(ngModel)]="ends" type="text" matInput placeholder="ends" class="form-text" ngbDatepicker #endsDp="ngbDatepicker" />
+    <button type="button" class="btn btn-secondary" (click)="endsDp.toggle()"><fa-icon icon="calendar-alt"></fa-icon></button>
 
-    <select id="state" [(ngModel)]="state" class="form-text me-2">
+    <select id="state" [(ngModel)]="state" class="form-text">
       <option [ngValue]="null" style="color: #999">State</option>
       @for (planState of stateValues; track $index) {
         <option [value]="planState">{{ planState }}</option>
@@ -27,37 +27,39 @@
       placeholder="customer code"
       [(ngModel)]="customerCode"
       [matAutocomplete]="customerAuto"
-      class="form-text me-2"
-      size="40"
+      class="form-text"
+      size="32"
     />
-    <mat-autocomplete #customerAuto="matAutocomplete" class="compact-options">
-      @for (customer of filteredCustomers; track customer.id) {
-        <mat-option [value]="customer.code">
-          <strong>{{ customer.code }}</strong> &ndash; {{ customer.name }}
-        </mat-option>
-      }
-    </mat-autocomplete>
 
-    <button class="btn btn-info me-2" (click)="load()" [disabled]="isLoading">
+    <button class="btn btn-info text-nowrap" (click)="load()" [disabled]="isLoading">
       <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
+      <span>Refresh</span>
     </button>
 
-    <button class="btn btn-info me-2" (click)="resetSearchForm()" [disabled]="isLoading">
+    <button class="btn btn-info" (click)="resetSearchForm()" [disabled]="isLoading">
       <fa-icon icon="times"></fa-icon>
     </button>
 
-    <button class="btn btn-info me-2" (click)="previousState()" type="submit"><fa-icon icon="arrow-left"></fa-icon> <span> </span></button>
+    <button class="btn btn-info" (click)="previousState()" type="submit"><fa-icon icon="arrow-left"></fa-icon> <span> </span></button>
 
     <button
       id="jh-create-entity"
       data-cy="entityCreateButton"
-      class="btn btn-primary jh-create-entity create-aps-plan me-2"
+      class="btn btn-primary jh-create-entity create-aps-plan"
       [routerLink]="['/aps-plan/new']"
     >
       <fa-icon icon="plus"></fa-icon>
       <span>New Plan</span>
     </button>
   </div>
+
+  <mat-autocomplete #customerAuto="matAutocomplete" class="compact-options">
+    @for (customer of filteredCustomers; track customer.id) {
+      <mat-option [value]="customer.code">
+        <strong>{{ customer.code }}</strong> &ndash; {{ customer.name }}
+      </mat-option>
+    }
+  </mat-autocomplete>
 
   <jhi-alert-error></jhi-alert-error>
 

@@ -1,11 +1,11 @@
 <div>
-  <h2>
+  <h2 class="dashboard-heading">
     <span id="user-management-page-heading" data-cy="userManagementPageHeading">Users</span>
 
     <div class="d-flex justify-content-end">
       <button class="btn btn-info me-2" (click)="loadAll()" [disabled]="isLoading">
         <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
-        <span>Refresh list</span>
+        <span>Refresh</span>
       </button>
       <button class="btn btn-primary jh-create-entity" [routerLink]="['/account/register']">
         <fa-icon icon="plus"></fa-icon> <span>Register a new user</span>

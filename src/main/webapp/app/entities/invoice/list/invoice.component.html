@@ -3,52 +3,38 @@
     <span>Invoices</span>
   </h2>
 
-  <div class="d-flex align-items-center mb-2 flex-wrap gap-2">
-    <select class="form-select w-auto" [(ngModel)]="customerId" name="customerId">
+  <div class="d-flex justify-content-end flex-wrap gap-2">
+    <select class="form-text" [(ngModel)]="customerId" name="customerId">
       <option [ngValue]="null">-- All Customers --</option>
       @for (customer of customers; track customer.id) {
         <option [ngValue]="customer.id">{{ customer.name }} ({{ customer.code }})</option>
       }
     </select>
 
-    <input
-      type="number"
-      class="form-control w-auto"
-      [(ngModel)]="starts"
-      name="starts"
-      placeholder="From YYYYMM"
-      style="width: 160px !important"
-    />
+    <input type="number" class="form-text" [(ngModel)]="starts" name="starts" placeholder="From YYYYMM" style="width: 160px" />
 
-    <input
-      type="number"
-      class="form-control w-auto"
-      [(ngModel)]="ends"
-      name="ends"
-      placeholder="To YYYYMM"
-      style="width: 160px !important"
-    />
+    <input type="number" class="form-text" [(ngModel)]="ends" name="ends" placeholder="To YYYYMM" style="width: 160px" />
 
     <input
       type="text"
-      class="form-control w-auto"
+      class="form-text"
       [(ngModel)]="invoiceNumber"
       name="invoiceNumber"
       placeholder="Invoice number"
-      style="width: 160px !important"
+      style="width: 160px"
     />
 
-    <div class="form-check">
+    <div class="form-check align-self-center mb-0">
       <input class="form-check-input" type="checkbox" id="unpaidFilter" [(ngModel)]="unpaid" name="unpaid" />
       <label class="form-check-label" for="unpaidFilter">Unpaid only</label>
     </div>
 
-    <button class="btn btn-primary" (click)="search()" [disabled]="isLoading">
-      <fa-icon icon="search"></fa-icon>
-      <span> Search</span>
+    <button class="btn btn-info" (click)="search()" [disabled]="isLoading">
+      <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
+      <span> Refresh</span>
     </button>
 
-    <button class="btn btn-secondary" (click)="clearFilter()" [disabled]="isLoading">
+    <button class="btn btn-info" (click)="clearFilter()" [disabled]="isLoading">
       <fa-icon icon="times"></fa-icon>
       <span> Clear</span>
     </button>

@@ -8,15 +8,15 @@
   </div>
   <div style="height: 1px; background: var(--bs-border-color); margin: 10px 0"></div>
 
-  <div class="d-flex justify-content-end">
-    <input type="text" matInput class="form-text w-15 me-2" maxlength="30" [(ngModel)]="contract" placeholder="contract" />
-    <input type="text" matInput class="form-text w-10 me-2" maxlength="7" [(ngModel)]="period" placeholder="period (YYYYMM)" />
+  <div class="d-flex justify-content-end flex-wrap gap-2">
+    <input type="text" matInput class="form-text w-15" maxlength="30" [(ngModel)]="contract" placeholder="contract" />
+    <input type="text" matInput class="form-text w-10" maxlength="7" [(ngModel)]="period" placeholder="period (YYYYMM)" />
 
-    <button class="btn btn-primary jh-create-entity create-aps-order me-2" (click)="batchOrders()" [disabled]="disabledGenerate()">
+    <button class="btn btn-primary jh-create-entity create-aps-order" (click)="batchOrders()" [disabled]="disabledGenerate()">
       <span>Batch Orders</span>
     </button>
 
-    <button class="btn btn-primary jh-create-entity create-aps-order me-2" (click)="batchInvoice()" [disabled]="disabledGenerate()">
+    <button class="btn btn-primary jh-create-entity create-aps-order" (click)="batchInvoice()" [disabled]="disabledGenerate()">
       <span>Batch Invoices</span>
     </button>
 
@@ -24,30 +24,28 @@
       <span>Batch Emails</span>
     </button>
 
-    <span> &NonBreakingSpace; </span>
-
-    <input type="text" matInput class="form-text w-15 me-2" maxlength="30" [(ngModel)]="customer" placeholder="customer code" />
+    <input type="text" matInput class="form-text w-15" maxlength="30" [(ngModel)]="customer" placeholder="customer code" />
     <input
       type="text"
       matInput
-      class="form-text w-10 me-2"
+      class="form-text w-10"
       maxlength="7"
       [(ngModel)]="starts"
       placeholder="start"
       (ngModelChange)="onStartChange($event)"
     />
-    <input type="text" matInput class="form-text w-10 me-2" maxlength="7" [(ngModel)]="ends" placeholder="end" />
+    <input type="text" matInput class="form-text w-10" maxlength="7" [(ngModel)]="ends" placeholder="end" />
 
-    <button class="btn btn-info me-2" (click)="refresh()" [disabled]="isLoading">
+    <button class="btn btn-info text-nowrap" (click)="refresh()" [disabled]="isLoading">
       <fa-icon icon="refresh" [spin]="isLoading"></fa-icon>
-      <span> </span>
+      <span>Refresh</span>
     </button>
 
-    <button class="btn btn-info me-2" (click)="cleanSearchForm()" [disabled]="isLoading">
+    <button class="btn btn-info" (click)="cleanSearchForm()" [disabled]="isLoading">
       <fa-icon icon="times"></fa-icon>
     </button>
 
-    <button class="btn btn-info me-2" (click)="previousState()" type="submit"><fa-icon icon="arrow-left"></fa-icon> <span> </span></button>
+    <button class="btn btn-info" (click)="previousState()" type="submit"><fa-icon icon="arrow-left"></fa-icon> <span> </span></button>
   </div>
 
   <jhi-alert-error></jhi-alert-error>
