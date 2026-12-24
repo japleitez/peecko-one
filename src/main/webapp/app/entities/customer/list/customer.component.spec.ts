@@ -70,6 +70,21 @@ describe('Customer Management Component', () => {
     expect(comp.customers?.[0]).toEqual(expect.objectContaining({ id: 123 }));
   });
 
+  it('should search for active customers when opened', () => {
+    comp.ngOnInit();
+
+    expect(comp.state).toBe('ACTIVE');
+    expect(service.query).toHaveBeenCalledTimes(1);
+    expect(service.query).toHaveBeenCalledWith(expect.objectContaining({ state: 'ACTIVE' }));
+  });
+
+  it('should search for all states once the filters are cleared', () => {
+    comp.resetSearchForm();
+    comp.load();
+
+    expect(service.query).toHaveBeenLastCalledWith(expect.not.objectContaining({ state: expect.anything() }));
+  });
+
   describe('trackId', () => {
     it('Should forward to customerService', () => {
       const entity = { id: 123 };

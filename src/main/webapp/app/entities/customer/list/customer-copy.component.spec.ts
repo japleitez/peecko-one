@@ -13,7 +13,7 @@ import { fontAwesomeIcons } from 'app/config/font-awesome-icons';
 import { CustomerService } from '../service/customer.service';
 import { CustomerComponent } from './customer.component';
 
-describe('Customer list copy code', () => {
+describe('Customer list copy to clipboard', () => {
   let fixture: ComponentFixture<CustomerComponent>;
   let copySpy: jest.SpyInstance;
 
@@ -32,22 +32,26 @@ describe('Customer list copy code', () => {
     copySpy = jest.spyOn(TestBed.inject(Clipboard), 'copy');
     jest
       .spyOn(TestBed.inject(CustomerService), 'query')
-      .mockReturnValue(of(new HttpResponse({ body: [{ id: 1, code: 'PCK1', name: 'Acme' }], headers: new HttpHeaders() })));
+      .mockReturnValue(
+        of(new HttpResponse({ body: [{ id: 1, code: 'PCK1', license: 'LIC1', name: 'Acme' }], headers: new HttpHeaders() })),
+      );
     fixture = TestBed.createComponent(CustomerComponent);
     fixture.detectChanges();
   });
 
   it.each([
-    [true, 'Copied'],
-    [false, 'Copy failed'],
-  ])('should briefly show the outcome (success: %s)', (success, message) => {
+    ['copyCodeButton', 'PCK1', true, 'Copied'],
+    ['copyCodeButton', 'PCK1', false, 'Copy failed'],
+    ['copyLicenseButton', 'LIC1', true, 'Copied'],
+    ['copyLicenseButton', 'LIC1', false, 'Copy failed'],
+  ])('%s should copy %s and briefly show the outcome (success: %s)', (button, text, success, message) => {
     fakeAsync(() => {
       copySpy.mockReturnValue(success);
 
-      fixture.nativeElement.querySelector('[data-cy="copyCodeButton"]').click();
+      fixture.nativeElement.querySelector(`[data-cy="${button}"]`).click();
       fixture.detectChanges();
 
-      expect(copySpy).toHaveBeenCalledWith('PCK1');
+      expect(copySpy).toHaveBeenCalledWith(text);
       expect(document.querySelector('ngb-tooltip-window')?.textContent).toContain(message);
 
       tick(1500);

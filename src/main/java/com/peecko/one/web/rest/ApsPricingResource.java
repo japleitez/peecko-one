@@ -130,14 +130,26 @@ public class ApsPricingResource {
         Optional<ApsPricing> result = apsPricingRepository
             .findById(apsPricing.getId())
             .map(existingApsPricing -> {
+                if (apsPricing.getCustomer() != null) {
+                    existingApsPricing.setCustomer(apsPricing.getCustomer());
+                }
+                if (apsPricing.getCountry() != null) {
+                    existingApsPricing.setCountry(apsPricing.getCountry());
+                }
                 if (apsPricing.getIndex() != null) {
                     existingApsPricing.setIndex(apsPricing.getIndex());
                 }
                 if (apsPricing.getMinQuantity() != null) {
                     existingApsPricing.setMinQuantity(apsPricing.getMinQuantity());
                 }
+                if (apsPricing.getMaxQuantity() != null) {
+                    existingApsPricing.setMaxQuantity(apsPricing.getMaxQuantity());
+                }
                 if (apsPricing.getFitnessPrice() != null) {
                     existingApsPricing.setFitnessPrice(apsPricing.getFitnessPrice());
+                }
+                if (apsPricing.getWellnessPrice() != null) {
+                    existingApsPricing.setWellnessPrice(apsPricing.getWellnessPrice());
                 }
 
                 return existingApsPricing;

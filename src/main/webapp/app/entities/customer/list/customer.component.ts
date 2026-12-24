@@ -62,7 +62,7 @@ export class CustomerComponent implements OnInit {
 
   code: string | null | undefined = null;
   name: string | null | undefined = null;
-  state: string | null | undefined = null;
+  state: string | null | undefined = CustomerState.ACTIVE;
   customerStateValues = Object.keys(CustomerState);
 
   constructor(
@@ -231,9 +231,9 @@ export class CustomerComponent implements OnInit {
     return CUSTOMER_USER_ACCESS;
   }
 
-  /** Copies the code to the clipboard and briefly shows the outcome next to the icon. */
-  protected copyCode(code: string, tooltip: NgbTooltip): void {
-    tooltip.ngbTooltip = this.clipboard.copy(code) ? 'Copied' : 'Copy failed';
+  /** Copies the text to the clipboard and briefly shows the outcome next to the icon. */
+  protected copyToClipboard(text: string, tooltip: NgbTooltip): void {
+    tooltip.ngbTooltip = this.clipboard.copy(text) ? 'Copied' : 'Copy failed';
     tooltip.open();
     setTimeout(() => tooltip.close(), COPY_MESSAGE_DURATION);
   }

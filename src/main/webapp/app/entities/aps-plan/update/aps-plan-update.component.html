@@ -33,7 +33,16 @@
             <div class="row">
               <div class="col-md-6 mb-3" *ngIf="ua.contract.visible">
                 <label class="form-label" for="field_contract">Contract</label>
-                <input type="text" class="form-control" name="contract" id="field_contract" data-cy="contract" formControlName="contract" />
+                <input
+                  type="text"
+                  class="form-control"
+                  name="contract"
+                  id="field_contract"
+                  data-cy="contract"
+                  formControlName="contract"
+                  placeholder="Generated on save"
+                  [readonly]="true"
+                />
               </div>
 
               <div class="col-md-6 mb-3" *ngIf="ua.state.visible">

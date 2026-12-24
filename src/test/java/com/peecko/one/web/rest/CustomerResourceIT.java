@@ -539,7 +539,7 @@ class CustomerResourceIT {
         assertThat(testCustomer.getLogo()).isEqualTo(UPDATED_LOGO);
         assertThat(testCustomer.getNotes()).isEqualTo(UPDATED_NOTES);
 
-        assertThat(testCustomer.getCountry()).isEqualTo(agency.getCountry()); // must remain
+        assertThat(testCustomer.getCountry()).isEqualTo(UPDATED_COUNTRY);
     }
 
     @Test
@@ -610,7 +610,8 @@ class CustomerResourceIT {
         Customer partialUpdatedCustomer = new Customer();
         partialUpdatedCustomer.setId(customer.getId());
 
-        partialUpdatedCustomer.code(UPDATED_CODE).name(UPDATED_NAME).state(UPDATED_STATE).logo(UPDATED_LOGO).country(UPDATED_COUNTRY);
+        // without a state and a country, which must remain
+        partialUpdatedCustomer.code(UPDATED_CODE).name(UPDATED_NAME).logo(UPDATED_LOGO);
 
         restCustomerMockMvc
             .perform(
@@ -627,7 +628,7 @@ class CustomerResourceIT {
 
         assertThat(testCustomer.getCode()).isEqualTo(UPDATED_CODE);
         assertThat(testCustomer.getName()).isEqualTo(UPDATED_NAME);
-        assertThat(testCustomer.getState()).isEqualTo(UPDATED_STATE);
+        assertThat(testCustomer.getState()).isEqualTo(DEFAULT_STATE);
         assertThat(testCustomer.getLogo()).isEqualTo(UPDATED_LOGO);
 
         assertThat(testCustomer.getVatId()).isEqualTo(DEFAULT_VAT_ID);
@@ -635,7 +636,8 @@ class CustomerResourceIT {
         assertThat(testCustomer.getIban()).isEqualTo(DEFAULT_IBAN);
         assertThat(testCustomer.getNotes()).isEqualTo(DEFAULT_NOTES);
 
-        assertThat(testCustomer.getCountry()).isEqualTo(agency.getCountry()); // must remain
+        assertThat(testCustomer.getCountry()).isEqualTo(DEFAULT_COUNTRY);
+        assertThat(testCustomer.getVatRate()).isEqualTo(DEFAULT_VAT_RATE);
     }
 
     @Test
@@ -654,9 +656,11 @@ class CustomerResourceIT {
             .code(UPDATED_CODE)
             .name(UPDATED_NAME)
             .country(UPDATED_COUNTRY)
+            .license("LICENSE")
             .state(UPDATED_STATE)
             .billingEmail(UPDATED_EMAIL_DOMAINS)
             .vatId(UPDATED_VAT_ID)
+            .vatRate(UPDATED_VAT_RATE)
             .bank(UPDATED_BANK)
             .iban(UPDATED_IBAN)
             .logo(UPDATED_LOGO)
@@ -690,7 +694,9 @@ class CustomerResourceIT {
         assertThat(testCustomer.getLogo()).isEqualTo(UPDATED_LOGO);
         assertThat(testCustomer.getNotes()).isEqualTo(UPDATED_NOTES);
 
-        assertThat(testCustomer.getCountry()).isEqualTo(agency.getCountry());
+        assertThat(testCustomer.getCountry()).isEqualTo(UPDATED_COUNTRY);
+        assertThat(testCustomer.getLicense()).isEqualTo("LICENSE");
+        assertThat(testCustomer.getVatRate()).isEqualTo(UPDATED_VAT_RATE);
     }
 
     @Test

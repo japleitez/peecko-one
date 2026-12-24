@@ -10,9 +10,10 @@
         <option [value]="customerState">{{ customerState }}</option>
       }
     </select>
-    <input id="customer_name" matInput placeholder="name" [(ngModel)]="name" class="form-text" size="40" title="At least 2 characters" />
 
     <input id="customer_code" matInput placeholder="code" [(ngModel)]="code" class="form-text" title="At least 2 characters" />
+
+    <input id="customer_name" matInput placeholder="name" [(ngModel)]="name" class="form-text" size="40" title="At least 2 characters" />
 
     <button class="btn btn-info" (click)="load()" [disabled]="isLoading || !canSearch">
       <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
@@ -149,7 +150,7 @@
                 <fa-icon class="p-1" icon="sort"></fa-icon>
               </div>
             </th>
-            <th scope="col" jhiSortBy="closeReason" *ngIf="ua.license.listable">
+            <th scope="col" jhiSortBy="license" *ngIf="ua.license.listable">
               <div class="d-flex">
                 <span>License</span>
 
@@ -203,7 +204,25 @@
               <td *ngIf="ua.bank.listable">{{ customer.bank }}</td>
               <td *ngIf="ua.iban.listable">{{ customer.iban }}</td>
 
-              <td *ngIf="ua.license.listable">{{ customer.license }}</td>
+              <td *ngIf="ua.license.listable" class="text-nowrap">
+                <span>{{ customer.license }}</span>
+                @if (customer.license) {
+                  <button
+                    type="button"
+                    class="btn btn-link btn-sm p-0 ms-1"
+                    data-cy="copyLicenseButton"
+                    title="Copy license"
+                    [attr.aria-label]="'Copy license ' + customer.license"
+                    ngbTooltip="Copied"
+                    triggers="manual"
+                    container="body"
+                    #copyTooltip="ngbTooltip"
+                    (click)="copyToClipboard(customer.license, copyTooltip)"
+                  >
+                    <fa-icon icon="copy"></fa-icon>
+                  </button>
+                }
+              </td>
               <td *ngIf="ua.state.listable">{{ customer.state }}</td>
               <td *ngIf="ua.name.listable">
                 {{ customer.name }}
@@ -224,7 +243,7 @@
                     triggers="manual"
                     container="body"
                     #copyTooltip="ngbTooltip"
-                    (click)="copyCode(customer.code, copyTooltip)"
+                    (click)="copyToClipboard(customer.code, copyTooltip)"
                   >
                     <fa-icon icon="copy"></fa-icon>
                   </button>

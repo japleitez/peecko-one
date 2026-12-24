@@ -136,10 +136,13 @@ class ApsOrderResourceIT {
 
         apsPlan = ApsPlanResourceIT.createEntity(em);
         apsPlan.setCustomer(customer);
+        apsPlan.setAgencyId(agency.getId());
+        apsPlan.setCountry(customer.getCountry());
         apsPlan = apsPlanRepository.saveAndFlush(apsPlan);
 
         apsOrder = createEntity(em);
         apsOrder.setApsPlan(apsPlan);
+        apsOrder.setCustomerId(customer.getId());
     }
 
     @Test

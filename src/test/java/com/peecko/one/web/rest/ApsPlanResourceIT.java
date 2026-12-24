@@ -17,6 +17,7 @@ import com.peecko.one.repository.CustomerRepository;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Year;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -29,6 +30,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -157,6 +159,8 @@ class ApsPlanResourceIT {
 
         apsPlan = createEntity(em);
         apsPlan.setCustomer(customer);
+        apsPlan.setAgencyId(agency.getId());
+        apsPlan.setCountry(customer.getCountry());
     }
 
     @Test
@@ -172,7 +176,7 @@ class ApsPlanResourceIT {
         List<ApsPlan> apsPlanList = apsPlanRepository.findAll();
         assertThat(apsPlanList).hasSize(databaseSizeBeforeCreate + 1);
         ApsPlan testApsPlan = apsPlanList.get(apsPlanList.size() - 1);
-        assertThat(testApsPlan.getContract()).isEqualTo(DEFAULT_CONTRACT);
+        assertThat(testApsPlan.getContract()).isEqualTo(contract(1));
         assertThat(testApsPlan.getPricing()).isEqualTo(DEFAULT_PRICING);
         assertThat(testApsPlan.getState()).isEqualTo(DEFAULT_STATE);
         assertThat(testApsPlan.getLicense()).isEqualTo(DEFAULT_LICENSE);
@@ -202,19 +206,42 @@ class ApsPlanResourceIT {
 
     @Test
     @Transactional
-    void checkContractIsRequired() throws Exception {
-        int databaseSizeBeforeTest = apsPlanRepository.findAll().size();
-        // set the field null
-        apsPlan.setContract(null);
+    void contractIsGeneratedWithTheNextSequence() throws Exception {
+        apsPlanRepository.saveAndFlush(apsPlan.contract(contract(4)));
+        em.detach(apsPlan);
 
-        // Create the ApsPlan, which fails.
+        for (int sequence = 5; sequence <= 6; sequence++) {
+            createPlanWithContract(null).andExpect(status().isCreated()).andExpect(jsonPath("$.contract").value(contract(sequence)));
+        }
+    }
 
-        restApsPlanMockMvc
-            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(TestUtil.convertObjectToJsonBytes(apsPlan)))
-            .andExpect(status().isBadRequest());
+    @Test
+    @Transactional
+    void contractSequenceIsLimitedToTwoDigits() throws Exception {
+        apsPlanRepository.saveAndFlush(apsPlan.contract(contract(99)));
+        em.detach(apsPlan);
 
-        List<ApsPlan> apsPlanList = apsPlanRepository.findAll();
-        assertThat(apsPlanList).hasSize(databaseSizeBeforeTest);
+        createPlanWithContract(null).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @Transactional
+    void contractFitsForTheLongestCustomerCode() throws Exception {
+        customer = customerRepository.saveAndFlush(customer.code("C".repeat(30)));
+
+        createPlanWithContract(null).andExpect(status().isCreated()).andExpect(jsonPath("$.contract").value(contract(1)));
+        em.flush();
+    }
+
+    private ResultActions createPlanWithContract(String contract) throws Exception {
+        ApsPlan plan = createEntity(em).contract(contract).customer(customer);
+        return restApsPlanMockMvc.perform(
+            post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(TestUtil.convertObjectToJsonBytes(plan))
+        );
+    }
+
+    private String contract(int sequence) {
+        return String.format("%s%d%02d", customer.getCode(), Year.now().getValue(), sequence);
     }
 
     @Test
@@ -353,7 +380,7 @@ class ApsPlanResourceIT {
         List<ApsPlan> apsPlanList = apsPlanRepository.findAll();
         assertThat(apsPlanList).hasSize(databaseSizeBeforeUpdate);
         ApsPlan testApsPlan = apsPlanList.get(apsPlanList.size() - 1);
-        assertThat(testApsPlan.getContract()).isEqualTo(UPDATED_CONTRACT);
+        assertThat(testApsPlan.getContract()).isEqualTo(DEFAULT_CONTRACT);
         assertThat(testApsPlan.getPricing()).isEqualTo(UPDATED_PRICING);
         assertThat(testApsPlan.getState()).isEqualTo(UPDATED_STATE);
         assertThat(testApsPlan.getLicense()).isEqualTo(UPDATED_LICENSE);
@@ -446,7 +473,7 @@ class ApsPlanResourceIT {
         assertThat(apsPlanList).hasSize(databaseSizeBeforeUpdate);
         ApsPlan testApsPlan = apsPlanList.get(apsPlanList.size() - 1);
 
-        assertThat(testApsPlan.getContract()).isEqualTo(UPDATED_CONTRACT);
+        assertThat(testApsPlan.getContract()).isEqualTo(DEFAULT_CONTRACT);
         assertThat(testApsPlan.getPricing()).isEqualTo(UPDATED_PRICING);
         assertThat(testApsPlan.getLicense()).isEqualTo(UPDATED_LICENSE);
         assertThat(testApsPlan.getStarts()).isEqualTo(UPDATED_STARTS);
@@ -491,7 +518,7 @@ class ApsPlanResourceIT {
         List<ApsPlan> apsPlanList = apsPlanRepository.findAll();
         assertThat(apsPlanList).hasSize(databaseSizeBeforeUpdate);
         ApsPlan testApsPlan = apsPlanList.get(apsPlanList.size() - 1);
-        assertThat(testApsPlan.getContract()).isEqualTo(UPDATED_CONTRACT);
+        assertThat(testApsPlan.getContract()).isEqualTo(DEFAULT_CONTRACT);
         assertThat(testApsPlan.getPricing()).isEqualTo(UPDATED_PRICING);
         assertThat(testApsPlan.getState()).isEqualTo(UPDATED_STATE);
         assertThat(testApsPlan.getLicense()).isEqualTo(UPDATED_LICENSE);

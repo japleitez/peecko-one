@@ -164,14 +164,19 @@ public class CustomerService {
                     customer.setName(input.getName());
                 }
                 if (input.getCountry() != null) {
-                    Agency agency = agencyRepository.findById(customer.getAgency().getId()).orElseThrow();
-                    customer.setCountry(agency.getCountry());
+                    customer.setCountry(input.getCountry());
+                }
+                if (input.getLicense() != null) {
+                    customer.setLicense(input.getLicense());
                 }
                 if (input.getBillingEmail() != null) {
                     customer.setBillingEmail(input.getBillingEmail());
                 }
                 if (input.getVatId() != null) {
                     customer.setVatId(input.getVatId());
+                }
+                if (input.getVatRate() != null) {
+                    customer.setVatRate(input.getVatRate());
                 }
                 if (input.getBank() != null) {
                     customer.setBank(input.getBank());
@@ -185,7 +190,7 @@ public class CustomerService {
                 if (input.getNotes() != null) {
                     customer.setNotes(input.getNotes());
                 }
-                if (!customer.getState().equals(input.getState())) {
+                if (input.getState() != null) {
                     customer.setState(input.getState());
                 }
                 updateDates(customer);

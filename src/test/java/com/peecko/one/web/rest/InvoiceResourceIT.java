@@ -156,10 +156,13 @@ class InvoiceResourceIT {
 
         apsPlan = ApsPlanResourceIT.createEntity(em);
         apsPlan.setCustomer(customer);
+        apsPlan.setAgencyId(agency.getId());
+        apsPlan.setCountry(customer.getCountry());
         apsPlanRepository.saveAndFlush(apsPlan);
 
         apsOrder = ApsOrderResourceIT.createEntity(em);
         apsOrder.setApsPlan(apsPlan);
+        apsOrder.setCustomerId(customer.getId());
         apsOrderRepository.saveAndFlush(apsOrder);
 
         invoice = createEntity(em);
@@ -168,6 +171,7 @@ class InvoiceResourceIT {
         invoice.setApsPlanId(apsPlan.getId());
         invoice.setPeriod(apsOrder.getPeriod());
         invoice.setCountry(apsOrder.getCountry());
+        invoice.setVatRate(apsOrder.getVatRate());
         invoice.setApsOrder(apsOrder);
     }
 
@@ -535,9 +539,9 @@ class InvoiceResourceIT {
         assertThat(testInvoice.getSubtotal()).isEqualTo(UPDATED_SUBTOTAL);
         assertThat(testInvoice.getVat()).isEqualTo(DEFAULT_VAT);
         assertThat(testInvoice.getTotal()).isEqualTo(UPDATED_TOTAL);
-        assertThat(testInvoice.getPaid()).isEqualTo(DEFAULT_PAID);
+        assertThat(testInvoice.getPaid()).isNull(); // an omitted paid amount is cleared, and the difference with it
         assertThat(testInvoice.getPaidDate()).isEqualTo(UPDATED_PAID_DATE);
-        assertThat(testInvoice.getDiff()).isEqualTo(DEFAULT_DIFF);
+        assertThat(testInvoice.getDiff()).isNull();
         assertThat(testInvoice.getNotes()).isEqualTo(UPDATED_NOTES);
     }
 
@@ -587,7 +591,7 @@ class InvoiceResourceIT {
         assertThat(testInvoice.getTotal()).isEqualTo(UPDATED_TOTAL);
         assertThat(testInvoice.getPaid()).isEqualTo(UPDATED_PAID);
         assertThat(testInvoice.getPaidDate()).isEqualTo(UPDATED_PAID_DATE);
-        assertThat(testInvoice.getDiff()).isEqualTo(UPDATED_DIFF);
+        assertThat(testInvoice.getDiff()).isEqualTo(UPDATED_TOTAL - UPDATED_PAID); // calculated, not taken from the request
         assertThat(testInvoice.getNotes()).isEqualTo(UPDATED_NOTES);
     }
 

@@ -163,6 +163,9 @@ public class InvoiceResource {
                 if (invoice.getPaidDate() != null) {
                     existingInvoice.setPaidDate(invoice.getPaidDate());
                 }
+                if (invoice.getNotes() != null) {
+                    existingInvoice.setNotes(invoice.getNotes());
+                }
                 return existingInvoice;
             })
             .map(invoiceRepository::save);

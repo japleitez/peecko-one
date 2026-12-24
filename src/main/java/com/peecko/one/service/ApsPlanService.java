@@ -7,7 +7,9 @@ import com.peecko.one.repository.ApsPlanRepository;
 import com.peecko.one.repository.CustomerRepository;
 import com.peecko.one.service.request.ApsPlanListRequest;
 import com.peecko.one.service.specs.ApsPlanSpecs;
+import com.peecko.one.web.rest.errors.BadRequestAlertException;
 import java.time.Instant;
+import java.time.Year;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -15,10 +17,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 @Service
 public class ApsPlanService {
+
+    /** The contract sequence has two digits. */
+    private static final int MAX_CONTRACT_SEQUENCE = 99;
 
     private final UserService userService;
     private final CustomerRepository customerRepository;
@@ -34,19 +40,44 @@ public class ApsPlanService {
         return !apsPlanRepository.existsById(id);
     }
 
+    /**
+     * Creates a plan with a generated contract; any contract sent by the client is ignored.
+     */
+    @Transactional
     public ApsPlan create(ApsPlan apsPlan) {
         Instant now = Instant.now();
         apsPlan.setCreated(now);
         apsPlan.setUpdated(now);
-        Customer customer = customerRepository.getReferenceById(apsPlan.getCustomer().getId());
+        // The lock makes concurrent creations for the same customer wait, so that each one sees the previous contract
+        Customer customer = Optional
+            .ofNullable(apsPlan.getCustomer().getId())
+            .flatMap(customerRepository::findByIdForUpdate)
+            .orElseThrow(() -> new BadRequestAlertException("The customer does not exist", "apsPlan", "customernotfound"));
+        apsPlan.setContract(nextContract(customer.getCode()));
         apsPlan.setAgencyId(customer.getAgency().getId());
         apsPlan.setCountry(customer.getCountry());
         return apsPlanRepository.save(apsPlan);
     }
 
-    public ApsPlan update(ApsPlan apsPlan) {
-        apsPlan.setUpdated(Instant.now());
-        return apsPlanRepository.save(apsPlan);
+    /**
+     * Next free contract of a customer: customer code + current year + two-digit sequence, e.g. CUSTOMER202601.
+     */
+    private String nextContract(String customerCode) {
+        String prefix = customerCode + Year.now();
+        int next =
+            1 +
+            apsPlanRepository
+                .findContractsByPrefix(prefix)
+                .stream()
+                .map(contract -> contract.substring(prefix.length()))
+                .filter(sequence -> sequence.matches("[0-9]{2}"))
+                .mapToInt(Integer::parseInt)
+                .max()
+                .orElse(0);
+        if (next > MAX_CONTRACT_SEQUENCE) {
+            throw new BadRequestAlertException("No contract numbers left for " + prefix, "apsPlan", "contractsexhausted");
+        }
+        return prefix + String.format("%02d", next);
     }
 
     public void deleteById(Long id) {
@@ -63,9 +94,7 @@ public class ApsPlanService {
         return apsPlanRepository
             .findById(apsPlan.getId())
             .map(existingApsPlan -> {
-                if (apsPlan.getContract() != null) {
-                    existingApsPlan.setContract(apsPlan.getContract());
-                }
+                // The contract is immutable: a different value in the request is ignored
                 if (apsPlan.getPricing() != null) {
                     existingApsPlan.setPricing(apsPlan.getPricing());
                 }

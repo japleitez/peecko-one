@@ -6,10 +6,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.peecko.one.IntegrationTest;
+import com.peecko.one.domain.Agency;
 import com.peecko.one.domain.ApsMembership;
 import com.peecko.one.domain.ApsOrder;
 import com.peecko.one.domain.ApsPlan;
 import com.peecko.one.domain.Customer;
+import com.peecko.one.repository.AgencyRepository;
 import com.peecko.one.repository.ApsMembershipRepository;
 import com.peecko.one.repository.ApsOrderRepository;
 import com.peecko.one.repository.ApsPlanRepository;
@@ -60,6 +62,9 @@ class ApsMembershipResourceIT {
     private ApsPlanRepository apsPlanRepository;
 
     @Autowired
+    private AgencyRepository agencyRepository;
+
+    @Autowired
     private CustomerRepository customerRepository;
 
     @Autowired
@@ -70,6 +75,7 @@ class ApsMembershipResourceIT {
 
     private ApsMembership apsMembership;
 
+    private Agency agency;
     private Customer customer;
 
     private ApsPlan apsPlan;
@@ -100,15 +106,23 @@ class ApsMembershipResourceIT {
 
     @BeforeEach
     public void initTest() {
+        agency = AgencyResourceIT.createEntity(em);
+        agency.setId(1L);
+        agency = agencyRepository.saveAndFlush(agency);
+
         customer = CustomerResourceIT.createEntity(em);
+        customer.setAgency(agency);
         customer = customerRepository.saveAndFlush(customer);
 
         apsPlan = ApsPlanResourceIT.createEntity(em);
         apsPlan.setCustomer(customer);
+        apsPlan.setAgencyId(agency.getId());
+        apsPlan.setCountry(customer.getCountry());
         apsPlan = apsPlanRepository.saveAndFlush(apsPlan);
 
         apsOrder = ApsOrderResourceIT.createEntity(em);
         apsOrder.setApsPlan(apsPlan);
+        apsOrder.setCustomerId(customer.getId());
         apsOrder = apsOrderRepository.saveAndFlush(apsOrder);
 
         apsMembership = createEntity(em);

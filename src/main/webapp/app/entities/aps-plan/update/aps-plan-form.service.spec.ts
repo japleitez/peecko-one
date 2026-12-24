@@ -57,6 +57,23 @@ describe('ApsPlan Form Service', () => {
       });
     });
 
+    describe('contract', () => {
+      it('should stay read-only and not be required for new plans', () => {
+        const formGroup = service.createApsPlanFormGroup();
+
+        expect(formGroup.controls.contract.disabled).toBe(true);
+        expect(formGroup.controls.contract.errors).toBeNull();
+      });
+
+      it('should stay read-only when an existing plan is loaded', () => {
+        const formGroup = service.createApsPlanFormGroup();
+        service.resetForm(formGroup, sampleWithRequiredData);
+
+        expect(formGroup.controls.contract.disabled).toBe(true);
+        expect(formGroup.getRawValue().contract).toEqual(sampleWithRequiredData.contract);
+      });
+    });
+
     describe('getApsPlan', () => {
       it('should return NewApsPlan for default ApsPlan initial value', () => {
         const formGroup = service.createApsPlanFormGroup(sampleWithNewData);
