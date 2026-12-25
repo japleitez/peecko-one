@@ -173,10 +173,12 @@ public class ApsOrderResource {
         @RequestParam(required = false) String contract,
         @RequestParam(required = false) Integer period,
         @RequestParam(required = false) Integer starts,
-        @RequestParam(required = false) Integer ends
+        @RequestParam(required = false) Integer ends,
+        @RequestParam(required = false) Long apsPlanId,
+        @RequestParam(required = false, defaultValue = "false") boolean notInvoiced
     ) {
         log.info("REST request to get ApsOrders------------------");
-        ApsOrderListRequest request = new ApsOrderListRequest(customer, contract, period, starts, ends);
+        ApsOrderListRequest request = new ApsOrderListRequest(customer, contract, period, starts, ends, apsPlanId, notInvoiced);
         return apsOrderService.findAll(request).stream().map(ApsOrder::toApsOrderInfo).toList();
     }
 

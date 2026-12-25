@@ -73,6 +73,12 @@ public class ApsOrderService {
         if (StringUtils.hasText(request.getCustomer())) {
             spec = spec.and(ApsOrderSpecs.customerLike(request.getCustomer()));
         }
+        if (Objects.nonNull(request.getApsPlanId())) {
+            spec = spec.and(ApsOrderSpecs.apsPlanId(request.getApsPlanId()));
+        }
+        if (request.isNotInvoiced()) {
+            spec = spec.and(ApsOrderSpecs.notInvoiced());
+        }
         if (Objects.nonNull(request.getPeriod())) {
             spec = spec.and(ApsOrderSpecs.period(request.getPeriod()));
         } else {

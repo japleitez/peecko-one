@@ -57,7 +57,7 @@ public class InvoiceResource {
         if (invoice.getId() != null) {
             throw new BadRequestAlertException("A new invoice cannot already have an ID", ENTITY_NAME, "idexists");
         }
-        Invoice result = invoiceRepository.save(invoice);
+        Invoice result = invoiceService.create(invoice);
         return ResponseEntity
             .created(new URI("/api/invoices/" + result.getId()))
             .headers(HeaderUtil.createEntityCreationAlert(applicationName, false, ENTITY_NAME, result.getId().toString()))

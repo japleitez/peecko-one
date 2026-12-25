@@ -124,6 +124,7 @@ class CustomerResourceIT {
             .billingEmail(DEFAULT_EMAIL_DOMAINS)
             .vatId(DEFAULT_VAT_ID)
             .vatRate(DEFAULT_VAT_RATE)
+            .license("CUSTOMER-LICENSE")
             .bank(DEFAULT_BANK)
             .iban(DEFAULT_IBAN)
             .logo(DEFAULT_LOGO)

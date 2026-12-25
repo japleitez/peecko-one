@@ -452,6 +452,8 @@ public class Customer implements Serializable {
         clone.code = this.code;
         clone.name = this.name;
         clone.state = this.state;
+        clone.vatRate = this.vatRate;
+        clone.license = this.license;
         return clone;
     }
 

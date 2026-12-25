@@ -7,6 +7,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.peecko.one.IntegrationTest;
 import com.peecko.one.domain.*;
+import com.peecko.one.domain.enumeration.CustomerState;
+import com.peecko.one.domain.enumeration.PlanState;
+import com.peecko.one.domain.enumeration.PricingType;
 import com.peecko.one.repository.*;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
@@ -23,6 +26,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -158,6 +162,7 @@ class InvoiceResourceIT {
         apsPlan.setCustomer(customer);
         apsPlan.setAgencyId(agency.getId());
         apsPlan.setCountry(customer.getCountry());
+        apsPlan.setState(PlanState.ACTIVE);
         apsPlanRepository.saveAndFlush(apsPlan);
 
         apsOrder = ApsOrderResourceIT.createEntity(em);
@@ -197,8 +202,136 @@ class InvoiceResourceIT {
         assertThat(testInvoice.getTotal()).isEqualTo(DEFAULT_TOTAL);
         assertThat(testInvoice.getPaid()).isEqualTo(DEFAULT_PAID);
         assertThat(testInvoice.getPaidDate()).isEqualTo(DEFAULT_PAID_DATE);
-        assertThat(testInvoice.getDiff()).isEqualTo(DEFAULT_DIFF);
+        // diff is always total - paid
+        assertThat(testInvoice.getDiff()).isEqualTo(DEFAULT_TOTAL - DEFAULT_PAID);
         assertThat(testInvoice.getNotes()).isEqualTo(DEFAULT_NOTES);
+    }
+
+    private ResultActions postInvoice(String number, Long apsOrderId) throws Exception {
+        String json = String.format(
+            "{\"number\":\"%s\",\"issued\":\"2026-01-10T10:00:00Z\",\"dueDate\":\"2026-02-14\",\"saleDate\":\"2026-01-10\"," +
+            "\"subtotal\":100,\"vat\":0,\"total\":100,\"paid\":0,\"diff\":0,\"customerId\":999999,\"agencyId\":999999," +
+            "\"apsOrder\":{\"id\":%d}}",
+            number,
+            apsOrderId
+        );
+        return restInvoiceMockMvc.perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    @Test
+    @Transactional
+    void createInvoiceTakesRelationshipsFromTheOrder() throws Exception {
+        postInvoice("IND-1", apsOrder.getId()).andExpect(status().isCreated());
+        em.flush();
+        em.clear();
+
+        Invoice created = invoiceRepository.findByApsOrderId(apsOrder.getId()).orElseThrow();
+        assertThat(created.getAgencyId()).isEqualTo(agency.getId());
+        assertThat(created.getCustomerId()).isEqualTo(customer.getId());
+        assertThat(created.getCustomerVatId()).isEqualTo(customer.getVatId());
+        assertThat(created.getApsPlanId()).isEqualTo(apsPlan.getId());
+        assertThat(created.getPeriod()).isEqualTo(apsOrder.getPeriod());
+        assertThat(created.getCountry()).isEqualTo(apsOrder.getCountry());
+        assertThat(created.getVatRate()).isEqualTo(customer.getVatRate());
+        assertThat(created.getDiff()).isEqualTo(100D);
+        assertThat(apsOrderRepository.findById(apsOrder.getId()).orElseThrow().getInvoiceNumber()).isEqualTo("IND-1");
+    }
+
+    @Test
+    @Transactional
+    void createInvoiceIsRejectedWhenTheOrderCannotBeInvoiced() throws Exception {
+        postInvoice("IND-1", Long.MAX_VALUE)
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("error.ordernotfound"));
+        postInvoice("IND-1", null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("error.ordernotfound"));
+
+        apsOrder.setAgencyId(agency.getId() + 1);
+        postInvoice("IND-1", apsOrder.getId())
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("error.ordernotfound"));
+        apsOrder.setAgencyId(agency.getId());
+
+        apsPlan.setState(PlanState.CLOSED);
+        postInvoice("IND-1", apsOrder.getId())
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("error.plannotactive"));
+        apsPlan.setState(PlanState.ACTIVE);
+
+        postInvoice("IND-1", apsOrder.getId()).andExpect(status().isCreated());
+        postInvoice("IND-2", apsOrder.getId())
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("error.orderinvoiced"));
+    }
+
+    @Test
+    @Transactional
+    void createInvoiceWithNumberInUse() throws Exception {
+        ApsOrder other = ApsOrderResourceIT.createEntity(em);
+        other.setApsPlan(apsPlan);
+        other.setCustomerId(customer.getId());
+        apsOrderRepository.saveAndFlush(other);
+
+        postInvoice("IND-1", apsOrder.getId()).andExpect(status().isCreated());
+        postInvoice("IND-1", other.getId()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("error.numberexists"));
+    }
+
+    @Test
+    @Transactional
+    void batchSkipsOrdersInvoicedIndividually() throws Exception {
+        ApsOrder other = ApsOrderResourceIT.createEntity(em);
+        other.setApsPlan(apsPlan);
+        other.setCustomerId(customer.getId());
+        other.setPeriod(202601);
+        apsOrder.setPeriod(202601);
+        apsPlan.setPricing(PricingType.FIXED);
+        apsOrderRepository.saveAndFlush(other);
+        postInvoice("IND-1", apsOrder.getId()).andExpect(status().isCreated());
+        em.flush();
+        em.clear();
+
+        restInvoiceMockMvc
+            .perform(get("/api/aps-orders/batch/invoices").param("period", "202601").param("contract", apsPlan.getContract()))
+            .andExpect(status().isOk());
+        em.flush();
+        em.clear();
+
+        assertThat(invoiceRepository.findByApsOrderId(apsOrder.getId()).orElseThrow().getNumber()).isEqualTo("IND-1");
+        assertThat(invoiceRepository.findByApsOrderId(other.getId())).isPresent();
+    }
+
+    @Test
+    @Transactional
+    void plansAndOrdersCanBeFilteredForTheInvoiceForm() throws Exception {
+        restInvoiceMockMvc
+            .perform(get("/api/aps-plans").param("customerId", customer.getId().toString()).param("state", "ACTIVE"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].id").value(apsPlan.getId()));
+        restInvoiceMockMvc
+            .perform(get("/api/aps-plans").param("customerId", "999999"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
+
+        ApsOrder other = ApsOrderResourceIT.createEntity(em);
+        other.setApsPlan(apsPlan);
+        other.setCustomerId(customer.getId());
+        apsOrderRepository.saveAndFlush(other);
+        postInvoice("IND-1", apsOrder.getId()).andExpect(status().isCreated());
+        restInvoiceMockMvc
+            .perform(get("/api/aps-orders/info").param("apsPlanId", apsPlan.getId().toString()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(2));
+        restInvoiceMockMvc
+            .perform(get("/api/aps-orders/info").param("apsPlanId", apsPlan.getId().toString()).param("notInvoiced", "true"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].id").value(other.getId()));
+        customer.setState(CustomerState.ACTIVE);
+        customerRepository.saveAndFlush(customer);
+        restInvoiceMockMvc
+            .perform(get("/api/customers/active"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.[*].vatRate").value(hasItem(customer.getVatRate())));
     }
 
     @Test

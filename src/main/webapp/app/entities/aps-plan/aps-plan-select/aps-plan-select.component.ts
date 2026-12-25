@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, ViewChild } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, SimpleChanges, ViewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Observable, tap } from 'rxjs';
 import { AgencyArrayResponseType } from '../../agency/service/agency.service';
@@ -17,11 +17,13 @@ import { MatOptionModule } from '@angular/material/core';
   templateUrl: './aps-plan-select.component.html',
   styleUrl: './aps-plan-select.component.scss',
 })
-export class ApsPlanSelectComponent implements OnInit {
+export class ApsPlanSelectComponent implements OnInit, OnChanges {
   @Input() control: FormControl<IApsPlan | string | null> = new FormControl('');
   @Input() cl: string = 'w-20';
   /** id of the inner input, referenced by the label */
   @Input() inputId: string = 'field_apsPlanSelect';
+  /** Plans to choose from; when not given, the trial and active plans of the agency are loaded */
+  @Input() options?: IApsPlan[];
   @Input() set disabled(value: boolean) {
     this.disableControl(value);
   }
@@ -48,10 +50,18 @@ export class ApsPlanSelectComponent implements OnInit {
     resolveTypedSelection(this.control, this.plans, plan => plan.contract);
   }
 
+  ngOnChanges(changes: SimpleChanges): void {
+    if ('options' in changes && this.options) {
+      this._setPlans(this.options);
+    }
+  }
+
   ngOnInit(): void {
     this.control.addValidators(selectionRequiredValidator);
     this.control.updateValueAndValidity({ emitEvent: false });
-    this._loadOptions();
+    if (!this.options) {
+      this._loadOptions();
+    }
   }
 
   private _loadOptions(): void {
@@ -61,16 +71,20 @@ export class ApsPlanSelectComponent implements OnInit {
       .pipe(tap(() => (this.isLoading = false)))
       .subscribe({
         next: (res: AgencyArrayResponseType) => {
-          this.plans = res.body ?? [];
-          this.filteredPlans = this.control.valueChanges.pipe(
-            startWith(''),
-            map(value => {
-              const name = typeof value === 'string' ? value : value?.contract;
-              return name ? this._filter(name) : this.plans.slice();
-            }),
-          );
+          this._setPlans(res.body ?? []);
         },
       });
+  }
+
+  private _setPlans(plans: IApsPlan[]): void {
+    this.plans = plans;
+    this.filteredPlans = this.control.valueChanges.pipe(
+      startWith(''),
+      map(value => {
+        const name = typeof value === 'string' ? value : value?.contract;
+        return name ? this._filter(name) : this.plans.slice();
+      }),
+    );
   }
 
   private disableControl(value: boolean): void {

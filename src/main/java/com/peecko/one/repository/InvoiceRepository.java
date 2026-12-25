@@ -15,6 +15,10 @@ import org.springframework.stereotype.Repository;
 public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpecificationExecutor<Invoice> {
     Long countByAgencyIdAndPeriod(Long agencyId, Integer period);
 
+    boolean existsByNumber(String number);
+
+    boolean existsByApsOrderId(Long apsOrderId);
+
     @Query("from Invoice i left join fetch i.invoiceItems where i.agencyId = :agencyId and i.period = :period")
     List<Invoice> findByAgencyAndPeriod(@Param("agencyId") Long agencyId, @Param("period") Integer period);
 

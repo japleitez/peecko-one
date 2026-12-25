@@ -1,0 +1,20 @@
+<div [class]="cl">
+  <label class="form-label" [for]="inputId">Aps Order (period)</label>
+  <input
+    type="text"
+    class="form-control"
+    [id]="inputId"
+    [formControl]="control"
+    [matAutocomplete]="auto"
+    [class.is-invalid]="control.hasError('selectionRequired') && control.touched"
+    (blur)="onBlur()"
+  />
+  <mat-autocomplete #auto="matAutocomplete" [displayWith]="displayPeriod" (closed)="resolveTypedText()">
+    @for (order of filteredOrders | async; track order.id) {
+      <mat-option [value]="order">{{ order.period }}</mat-option>
+    }
+  </mat-autocomplete>
+  @if (control.hasError('selectionRequired') && control.touched) {
+    <small class="form-text text-danger">Select an order from the list</small>
+  }
+</div>

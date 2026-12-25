@@ -12,6 +12,38 @@
           <fieldset class="col-lg-6 mb-4" data-cy="sectionGeneral" *ngIf="ua.number.visible || ua.id.visible">
             <legend class="fs-5 border-bottom pb-2 mb-3">General Information</legend>
 
+            @if (editForm.controls.id.value === null && ua.apsOrder.visible) {
+              <div class="mb-3" data-cy="customer">
+                <jhi-customer-selector [control]="customerControl" [cl]="'w-100'"></jhi-customer-selector>
+                @if (customerControl.hasError('required') && customerControl.touched) {
+                  <small class="form-text text-danger">This field is required.</small>
+                }
+              </div>
+
+              <div class="mb-3" data-cy="apsPlan">
+                <jhi-aps-plan-select
+                  [control]="apsPlanControl"
+                  [options]="apsPlans ?? noPlans"
+                  [required]="true"
+                  [cl]="'w-100'"
+                ></jhi-aps-plan-select>
+                @if (apsPlans?.length === 0) {
+                  <small class="form-text text-warning">This customer has no active plan.</small>
+                } @else if (apsPlanControl.hasError('required') && apsPlanControl.touched) {
+                  <small class="form-text text-danger">This field is required.</small>
+                }
+              </div>
+
+              <div class="mb-3" data-cy="apsOrder">
+                <jhi-aps-order-select [control]="apsOrderControl()" [options]="apsOrders ?? noOrders" [cl]="'w-100'"></jhi-aps-order-select>
+                @if (apsOrders?.length === 0) {
+                  <small class="form-text text-warning">This plan has no orders left to invoice.</small>
+                } @else if (apsOrderControl().hasError('required') && apsOrderControl().touched) {
+                  <small class="form-text text-danger">This field is required.</small>
+                }
+              </div>
+            }
+
             <div class="mb-3" *ngIf="ua.number.visible">
               <label class="form-label" for="field_number">Number</label>
               <div>

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { FormGroup, FormControl, Validators } from '@angular/forms';
+import { AbstractControl, FormGroup, FormControl, ValidationErrors, Validators } from '@angular/forms';
 
 import dayjs from 'dayjs/esm';
 import { DATE_TIME_FORMAT } from 'app/config/input.constants';
@@ -47,6 +47,11 @@ type ApsPlanFormGroupContent = {
 
 export type ApsPlanFormGroup = FormGroup<ApsPlanFormGroupContent>;
 
+/** The end date is required once the plan is closed. */
+function endsRequiredWhenClosed(control: AbstractControl): ValidationErrors | null {
+  return control.parent?.get('state')?.value === 'CLOSED' ? Validators.required(control) : null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ApsPlanFormService {
   createApsPlanFormGroup(apsPlan: ApsPlanFormGroupInput = { id: null }, ua: ApsPlanAccess = APS_PLAN_ACCESS): ApsPlanFormGroup {
@@ -54,7 +59,7 @@ export class ApsPlanFormService {
       ...this.getFormDefaults(),
       ...apsPlan,
     });
-    return new FormGroup<ApsPlanFormGroupContent>({
+    const form = new FormGroup<ApsPlanFormGroupContent>({
       id: new FormControl(
         { value: apsPlanRawValue.id, disabled: ua.id.disabled },
         {
@@ -68,7 +73,7 @@ export class ApsPlanFormService {
       state: new FormControl({ value: apsPlanRawValue.state, disabled: ua.state.disabled }, { validators: [Validators.required] }),
       license: new FormControl({ value: apsPlanRawValue.license, disabled: ua.license.disabled }, { validators: [Validators.required] }),
       starts: new FormControl({ value: apsPlanRawValue.starts, disabled: ua.starts.disabled }, { validators: [Validators.required] }),
-      ends: new FormControl({ value: apsPlanRawValue.ends, disabled: ua.ends.disabled }),
+      ends: new FormControl({ value: apsPlanRawValue.ends, disabled: ua.ends.disabled }, { validators: [endsRequiredWhenClosed] }),
       unitPrice: new FormControl(
         { value: apsPlanRawValue.unitPrice, disabled: ua.unitPrice.disabled },
         { validators: [Validators.required] },
@@ -78,6 +83,9 @@ export class ApsPlanFormService {
       updated: new FormControl({ value: apsPlanRawValue.updated, disabled: ua.updated.disabled }),
       customer: new FormControl({ value: apsPlanRawValue.customer, disabled: ua.customer.disabled }, { validators: [Validators.required] }),
     });
+    form.controls.ends.updateValueAndValidity();
+    form.controls.state.valueChanges.subscribe(() => form.controls.ends.updateValueAndValidity());
+    return form;
   }
 
   getApsPlan(form: ApsPlanFormGroup): IApsPlan | NewApsPlan {

@@ -179,11 +179,84 @@ class ApsPlanResourceIT {
         assertThat(testApsPlan.getContract()).isEqualTo(contract(1));
         assertThat(testApsPlan.getPricing()).isEqualTo(DEFAULT_PRICING);
         assertThat(testApsPlan.getState()).isEqualTo(DEFAULT_STATE);
-        assertThat(testApsPlan.getLicense()).isEqualTo(DEFAULT_LICENSE);
+        // taken from the customer, not from the request
+        assertThat(testApsPlan.getLicense()).isEqualTo(customer.getLicense()).isNotEqualTo(DEFAULT_LICENSE);
+        assertThat(testApsPlan.getCustomer()).isEqualTo(customer);
         assertThat(testApsPlan.getStarts()).isEqualTo(DEFAULT_STARTS);
         assertThat(testApsPlan.getEnds()).isEqualTo(DEFAULT_ENDS);
         assertThat(testApsPlan.getUnitPrice()).isEqualTo(DEFAULT_UNIT_PRICE);
         assertThat(testApsPlan.getNotes()).isEqualTo(DEFAULT_NOTES);
+    }
+
+    @Test
+    @Transactional
+    void createApsPlanForCustomerWithoutLicense() throws Exception {
+        customerRepository.saveAndFlush(customer.license(null));
+
+        restApsPlanMockMvc
+            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(TestUtil.convertObjectToJsonBytes(apsPlan)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("error.customerwithoutlicense"));
+    }
+
+    @Test
+    @Transactional
+    void createClosedApsPlanRequiresEnds() throws Exception {
+        apsPlan.state(PlanState.CLOSED).ends(null);
+
+        restApsPlanMockMvc
+            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(TestUtil.convertObjectToJsonBytes(apsPlan)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("error.endsrequired"));
+    }
+
+    @Test
+    @Transactional
+    void closingAnApsPlanRequiresEnds() throws Exception {
+        apsPlanRepository.saveAndFlush(apsPlan.ends(null));
+        em.detach(apsPlan);
+
+        String json = "{\"id\":" + apsPlan.getId() + ",\"state\":\"CLOSED\"%s}";
+        restApsPlanMockMvc
+            .perform(patch(ENTITY_API_URL_ID, apsPlan.getId()).contentType("application/merge-patch+json").content(String.format(json, "")))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("error.endsrequired"));
+        apsPlan.state(PlanState.CLOSED);
+        restApsPlanMockMvc
+            .perform(
+                put(ENTITY_API_URL_ID, apsPlan.getId())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(TestUtil.convertObjectToJsonBytes(apsPlan))
+            )
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("error.endsrequired"));
+        assertThat(apsPlanRepository.findById(apsPlan.getId()).orElseThrow().getState()).isEqualTo(DEFAULT_STATE);
+
+        restApsPlanMockMvc
+            .perform(
+                patch(ENTITY_API_URL_ID, apsPlan.getId())
+                    .contentType("application/merge-patch+json")
+                    .content(String.format(json, ",\"ends\":\"2026-12-31\""))
+            )
+            .andExpect(status().isOk());
+        assertThat(apsPlanRepository.findById(apsPlan.getId()).orElseThrow().getState()).isEqualTo(PlanState.CLOSED);
+    }
+
+    @Test
+    @Transactional
+    void customerOfAnExistingApsPlanCannotBeChanged() throws Exception {
+        apsPlanRepository.saveAndFlush(apsPlan);
+        em.detach(apsPlan);
+        Customer other = customerRepository.saveAndFlush(CustomerResourceIT.createEntity(em).code("OTHER").agency(agency));
+
+        restApsPlanMockMvc
+            .perform(
+                put(ENTITY_API_URL_ID, apsPlan.getId())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(TestUtil.convertObjectToJsonBytes(apsPlan.customer(other)))
+            )
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.customer.id").value(customer.getId()));
     }
 
     @Test
@@ -383,7 +456,7 @@ class ApsPlanResourceIT {
         assertThat(testApsPlan.getContract()).isEqualTo(DEFAULT_CONTRACT);
         assertThat(testApsPlan.getPricing()).isEqualTo(UPDATED_PRICING);
         assertThat(testApsPlan.getState()).isEqualTo(UPDATED_STATE);
-        assertThat(testApsPlan.getLicense()).isEqualTo(UPDATED_LICENSE);
+        assertThat(testApsPlan.getLicense()).isEqualTo(DEFAULT_LICENSE);
         assertThat(testApsPlan.getStarts()).isEqualTo(UPDATED_STARTS);
         assertThat(testApsPlan.getEnds()).isEqualTo(UPDATED_ENDS);
         assertThat(testApsPlan.getUnitPrice()).isEqualTo(UPDATED_UNIT_PRICE);
@@ -475,7 +548,7 @@ class ApsPlanResourceIT {
 
         assertThat(testApsPlan.getContract()).isEqualTo(DEFAULT_CONTRACT);
         assertThat(testApsPlan.getPricing()).isEqualTo(UPDATED_PRICING);
-        assertThat(testApsPlan.getLicense()).isEqualTo(UPDATED_LICENSE);
+        assertThat(testApsPlan.getLicense()).isEqualTo(DEFAULT_LICENSE);
         assertThat(testApsPlan.getStarts()).isEqualTo(UPDATED_STARTS);
 
         assertThat(testApsPlan.getState()).isEqualTo(DEFAULT_STATE);
@@ -521,7 +594,7 @@ class ApsPlanResourceIT {
         assertThat(testApsPlan.getContract()).isEqualTo(DEFAULT_CONTRACT);
         assertThat(testApsPlan.getPricing()).isEqualTo(UPDATED_PRICING);
         assertThat(testApsPlan.getState()).isEqualTo(UPDATED_STATE);
-        assertThat(testApsPlan.getLicense()).isEqualTo(UPDATED_LICENSE);
+        assertThat(testApsPlan.getLicense()).isEqualTo(DEFAULT_LICENSE);
         assertThat(testApsPlan.getStarts()).isEqualTo(UPDATED_STARTS);
         assertThat(testApsPlan.getEnds()).isEqualTo(UPDATED_ENDS);
         assertThat(testApsPlan.getUnitPrice()).isEqualTo(UPDATED_UNIT_PRICE);

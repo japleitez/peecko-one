@@ -3,8 +3,8 @@ package com.peecko.one.web.rest;
 import com.peecko.one.domain.ApsPlan;
 import com.peecko.one.domain.enumeration.PlanState;
 import com.peecko.one.service.ApsPlanService;
-import com.peecko.one.web.rest.errors.BadRequestAlertException;
 import com.peecko.one.service.request.ApsPlanListRequest;
+import com.peecko.one.web.rest.errors.BadRequestAlertException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
@@ -84,10 +84,8 @@ public class ApsPlanResource {
      * @throws URISyntaxException if the Location URI syntax is incorrect.
      */
     @PutMapping("/{id}")
-    public ResponseEntity<ApsPlan> updateApsPlan(
-        @PathVariable(required = false) final Long id,
-        @Valid @RequestBody ApsPlan apsPlan
-    ) throws URISyntaxException {
+    public ResponseEntity<ApsPlan> updateApsPlan(@PathVariable(required = false) final Long id, @Valid @RequestBody ApsPlan apsPlan)
+        throws URISyntaxException {
         log.debug("REST request to update ApsPlan : {}, {}", id, apsPlan);
         validateUpdateInput(apsPlan, id);
         Optional<ApsPlan> result = apsPlanService.partialUpdateApsPlan(apsPlan);
@@ -141,16 +139,16 @@ public class ApsPlanResource {
      */
     @GetMapping("")
     public ResponseEntity<List<ApsPlan>> getAllApsPlans(
+        @RequestParam(required = false) Long customerId,
         @RequestParam(required = false) String customerCode,
         @RequestParam(required = false) String contract,
         @RequestParam(required = false) PlanState state,
-        @RequestParam(required = false)
-        @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate starts,
-        @RequestParam(required = false)
-        @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate ends,
-        @ParameterObject Pageable pageable) {
+        @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate starts,
+        @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate ends,
+        @ParameterObject Pageable pageable
+    ) {
         log.debug("REST request to get all ApsPlans");
-        ApsPlanListRequest request = new ApsPlanListRequest(customerCode, contract, state, starts, ends);
+        ApsPlanListRequest request = new ApsPlanListRequest(customerId, customerCode, contract, state, starts, ends);
         Page<ApsPlan> page = apsPlanService.findAll(request, pageable);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
@@ -187,8 +185,7 @@ public class ApsPlanResource {
 
     @GetMapping("/trial-active")
     public ResponseEntity<List<ApsPlan>> getPlansWithTrialOrActiveStatus() {
-        List<ApsPlan> result =  apsPlanService.getPlansByStates(PlanState.TRIAL_ACTIVE);
+        List<ApsPlan> result = apsPlanService.getPlansByStates(PlanState.TRIAL_ACTIVE);
         return ResponseEntity.ok().body(result);
     }
-
 }

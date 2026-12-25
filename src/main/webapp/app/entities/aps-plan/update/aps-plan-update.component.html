@@ -17,9 +17,9 @@
             <legend class="fs-5 border-bottom pb-2 mb-3">General Information</legend>
 
             <div class="mb-3" *ngIf="ua.customer.visible">
-              @if (apsPlan?.customer) {
+              @if (apsPlan) {
                 <label class="form-label">Customer</label>
-                <input type="text" class="form-control-read" value="{{ apsPlan?.customer?.name }}" [readonly]="true" />
+                <input type="text" class="form-control-read" value="{{ apsPlan.customer?.name }}" [readonly]="true" />
               } @else {
                 <jhi-customer-selector
                   [control]="customerControl()"
@@ -59,7 +59,19 @@
             <div class="row">
               <div class="col-md-6 mb-3" *ngIf="ua.license.visible">
                 <label class="form-label" for="field_license">License</label>
-                <input type="text" class="form-control" name="license" id="field_license" data-cy="license" formControlName="license" />
+                <input
+                  type="text"
+                  class="form-control"
+                  name="license"
+                  id="field_license"
+                  data-cy="license"
+                  formControlName="license"
+                  placeholder="Taken from the customer"
+                  [readonly]="true"
+                />
+                @if (selectedCustomerHasNoLicense()) {
+                  <small class="form-text text-danger">This customer has no license. Add one to the customer first.</small>
+                }
               </div>
 
               <div class="col-md-6 mb-3" *ngIf="ua.id.visible">
@@ -139,6 +151,9 @@
                       <fa-icon icon="calendar-alt"></fa-icon>
                     </button>
                   </div>
+                  @if (editForm.get('ends')?.errors?.required) {
+                    <small class="form-text text-danger" data-cy="endsRequired">An end date is required for a closed plan.</small>
+                  }
                 </div>
               </div>
             </fieldset>

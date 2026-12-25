@@ -9,6 +9,7 @@ import com.peecko.one.service.request.ApsPlanListRequest;
 import com.peecko.one.service.specs.ApsPlanSpecs;
 import com.peecko.one.web.rest.errors.BadRequestAlertException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.Year;
 import java.util.List;
 import java.util.Objects;
@@ -41,10 +42,11 @@ public class ApsPlanService {
     }
 
     /**
-     * Creates a plan with a generated contract; any contract sent by the client is ignored.
+     * Creates a plan with a generated contract and the license of its customer; the values sent by the client are ignored.
      */
     @Transactional
     public ApsPlan create(ApsPlan apsPlan) {
+        validateEnds(apsPlan.getState(), apsPlan.getEnds());
         Instant now = Instant.now();
         apsPlan.setCreated(now);
         apsPlan.setUpdated(now);
@@ -53,6 +55,11 @@ public class ApsPlanService {
             .ofNullable(apsPlan.getCustomer().getId())
             .flatMap(customerRepository::findByIdForUpdate)
             .orElseThrow(() -> new BadRequestAlertException("The customer does not exist", "apsPlan", "customernotfound"));
+        if (!StringUtils.hasText(customer.getLicense())) {
+            throw new BadRequestAlertException("The customer has no license", "apsPlan", "customerwithoutlicense");
+        }
+        apsPlan.setCustomer(customer);
+        apsPlan.setLicense(customer.getLicense());
         apsPlan.setContract(nextContract(customer.getCode()));
         apsPlan.setAgencyId(customer.getAgency().getId());
         apsPlan.setCountry(customer.getCountry());
@@ -94,15 +101,16 @@ public class ApsPlanService {
         return apsPlanRepository
             .findById(apsPlan.getId())
             .map(existingApsPlan -> {
-                // The contract is immutable: a different value in the request is ignored
+                // The contract, customer and license are immutable: a different value in the request is ignored
+                validateEnds(
+                    Optional.ofNullable(apsPlan.getState()).orElse(existingApsPlan.getState()),
+                    Optional.ofNullable(apsPlan.getEnds()).orElse(existingApsPlan.getEnds())
+                );
                 if (apsPlan.getPricing() != null) {
                     existingApsPlan.setPricing(apsPlan.getPricing());
                 }
                 if (apsPlan.getState() != null) {
                     existingApsPlan.setState(apsPlan.getState());
-                }
-                if (apsPlan.getLicense() != null) {
-                    existingApsPlan.setLicense(apsPlan.getLicense());
                 }
                 if (apsPlan.getStarts() != null) {
                     existingApsPlan.setStarts(apsPlan.getStarts());
@@ -122,6 +130,12 @@ public class ApsPlanService {
             .map(apsPlanRepository::save);
     }
 
+    private void validateEnds(PlanState state, LocalDate ends) {
+        if (PlanState.CLOSED.equals(state) && ends == null) {
+            throw new BadRequestAlertException("An end date is required for a closed plan", "apsPlan", "endsrequired");
+        }
+    }
+
     public List<ApsPlan> getPlansByStates(List<PlanState> states) {
         Long agencyId = userService.getCurrentAgencyId();
         return apsPlanRepository.getByAgencyAndStates(agencyId, states);
@@ -132,6 +146,9 @@ public class ApsPlanService {
         Specification<ApsPlan> spec = ApsPlanSpecs.agencyId(agencyId);
         if (StringUtils.hasText(request.getContract())) {
             spec = spec.and(ApsPlanSpecs.contract(request.getContract()));
+        }
+        if (Objects.nonNull(request.getCustomerId())) {
+            spec = spec.and(ApsPlanSpecs.customerId(request.getCustomerId()));
         }
         if (StringUtils.hasText(request.getCustomerCode())) {
             spec = spec.and(ApsPlanSpecs.customerCode(request.getCustomerCode()));

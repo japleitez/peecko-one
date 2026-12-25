@@ -83,7 +83,58 @@ describe('ApsPlan Management Update Component', () => {
     });
   });
 
+  describe('customer and license', () => {
+    it('should take the license from the selected customer of a new plan', () => {
+      activatedRoute.data = of({ apsPlan: null });
+      comp.ngOnInit();
+      const { customer, license } = comp.editForm.controls;
+
+      customer.setValue({ id: 1, license: 'LIC-1' });
+      expect(license.value).toBe('LIC-1');
+      customer.setValue({ id: 2, license: 'LIC-2' });
+      expect(license.value).toBe('LIC-2');
+      expect(comp['selectedCustomerHasNoLicense']()).toBe(false);
+
+      customer.setValue({ id: 3, license: null });
+      expect(license.hasError('required')).toBe(true);
+      expect(comp['selectedCustomerHasNoLicense']()).toBe(true);
+    });
+
+    it('should lock both on an existing plan and keep its license', () => {
+      activatedRoute.data = of({ apsPlan: { id: 456, license: 'PLAN', customer: { id: 1, license: 'LIC-1' } } });
+      comp.ngOnInit();
+      const { customer, license } = comp.editForm.controls;
+
+      expect(customer.disabled).toBe(true);
+      expect(license.disabled).toBe(true);
+      expect(comp.editForm.getRawValue()).toMatchObject({ license: 'PLAN', customer: { id: 1 } });
+    });
+  });
+
   describe('save', () => {
+    let closed: Subject<void>;
+
+    beforeEach(() => {
+      closed = new Subject<void>();
+      // the component's NgbModal comes from its own imports, not the root injector
+      jest.spyOn(comp['modalService'], 'open').mockReturnValue({ componentInstance: {}, closed } as any);
+    });
+
+    it('should not save an existing plan unless the user confirms', () => {
+      jest.spyOn(apsPlanService, 'update');
+      jest.spyOn(comp, 'previousState');
+      activatedRoute.data = of({ apsPlan: { id: 123 } });
+      comp.ngOnInit();
+
+      comp.save();
+      closed.complete(); // dismissed
+
+      expect(comp['modalService'].open).toHaveBeenCalled();
+      expect(apsPlanService.update).not.toHaveBeenCalled();
+      expect(comp.previousState).not.toHaveBeenCalled();
+      expect(comp.isSaving).toBe(false);
+    });
+
     it('Should call update service on save for existing entity', () => {
       // GIVEN
       const saveSubject = new Subject<HttpResponse<IApsPlan>>();
@@ -96,6 +147,8 @@ describe('ApsPlan Management Update Component', () => {
 
       // WHEN
       comp.save();
+      expect(apsPlanService.update).not.toHaveBeenCalled();
+      closed.next();
       expect(comp.isSaving).toEqual(true);
       saveSubject.next(new HttpResponse({ body: apsPlan }));
       saveSubject.complete();
@@ -125,6 +178,7 @@ describe('ApsPlan Management Update Component', () => {
 
       // THEN
       expect(apsPlanFormService.getApsPlan).toHaveBeenCalled();
+      expect(comp['modalService'].open).not.toHaveBeenCalled();
       expect(apsPlanService.create).toHaveBeenCalled();
       expect(comp.isSaving).toEqual(false);
       expect(comp.previousState).toHaveBeenCalled();
@@ -141,6 +195,7 @@ describe('ApsPlan Management Update Component', () => {
 
       // WHEN
       comp.save();
+      closed.next();
       expect(comp.isSaving).toEqual(true);
       saveSubject.error('This is an error!');
 
