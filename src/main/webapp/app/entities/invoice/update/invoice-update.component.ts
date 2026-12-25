@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpResponse } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { EMPTY, Observable } from 'rxjs';
-import { catchError, distinctUntilChanged, finalize, map, switchMap, tap } from 'rxjs/operators';
+import { catchError, finalize, map, switchMap, tap } from 'rxjs/operators';
 
 import SharedModule from 'app/shared/shared.module';
 import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,6 +15,8 @@ import { ApsOrderSelectComponent } from 'app/entities/aps-order/aps-order-select
 import { IApsPlan } from 'app/entities/aps-plan/aps-plan.model';
 import { ApsPlanService } from 'app/entities/aps-plan/service/aps-plan.service';
 import { ApsPlanSelectComponent } from 'app/entities/aps-plan/aps-plan-select/aps-plan-select.component';
+import { plansOfSelectedCustomer } from 'app/entities/aps-plan/aps-plan-select/customer-plans';
+import { selectedOption } from 'app/shared/autocomplete/autocomplete-selection';
 import { ICustomer } from 'app/entities/customer/customer.model';
 import { CustomerSelectorComponent } from 'app/entities/customer/customer-selector/customer-selector.component';
 import { IInvoiceItem } from 'app/entities/invoice-item/invoice-item.model';
@@ -138,26 +140,19 @@ export class InvoiceUpdateComponent implements OnInit {
     apsOrderControl.addValidators(Validators.required);
     apsOrderControl.enable();
 
-    this.selectedOption(this.customerControl)
-      .pipe(
-        tap(customer => {
-          this.apsPlans = undefined;
-          this.apsPlanControl.reset();
-          if (customer) {
-            this.editForm.patchValue({ vatRate: customer.vatRate });
-          }
-        }),
-        switchMap(customer => (customer ? this.loadActivePlans(customer) : EMPTY)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe(plans => {
-        this.apsPlans = plans;
-        if (plans.length === 1) {
-          this.apsPlanControl.setValue(plans[0]);
+    selectedOption(this.customerControl)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(customer => {
+        if (customer) {
+          this.editForm.patchValue({ vatRate: customer.vatRate });
         }
       });
 
-    this.selectedOption(this.apsPlanControl)
+    plansOfSelectedCustomer(this.customerControl, this.apsPlanControl, this.apsPlanService)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(plans => (this.apsPlans = plans));
+
+    selectedOption(this.apsPlanControl)
       .pipe(
         tap(() => {
           this.apsOrders = undefined;
@@ -174,27 +169,11 @@ export class InvoiceUpdateComponent implements OnInit {
       });
   }
 
-  /** Emits when another option is selected, or null when the selection is lost (e.g. the user edits the text). */
-  protected selectedOption<T extends { id: number }>(control: FormControl<T | string | null>): Observable<T | null> {
-    return control.valueChanges.pipe(
-      map(value => (typeof value === 'string' ? null : value)),
-      distinctUntilChanged((a, b) => a?.id === b?.id),
-    );
-  }
-
-  // Failed requests are reported by the error interceptor; the selection must keep working afterwards
-
-  protected loadActivePlans(customer: ICustomer): Observable<IApsPlan[]> {
-    return this.apsPlanService.query({ customerId: customer.id, state: 'ACTIVE', size: 1000, sort: ['contract,asc'] }).pipe(
-      map(res => res.body ?? []),
-      catchError(() => EMPTY),
-    );
-  }
-
   /** An order has at most one invoice, so the orders already invoiced are left out. Latest period first. */
   protected loadOrdersToInvoice(plan: IApsPlan): Observable<IApsOrder[]> {
     return this.apsOrderService.queryInfo({ apsPlanId: plan.id, notInvoiced: true }).pipe(
       map(res => (res.body ?? []).map(({ id, period }) => ({ id, period })).sort((a, b) => (b.period ?? 0) - (a.period ?? 0))),
+      // the error interceptor reports the failure; the selection must keep working afterwards
       catchError(() => EMPTY),
     );
   }

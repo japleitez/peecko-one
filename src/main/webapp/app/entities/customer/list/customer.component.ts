@@ -2,12 +2,12 @@ import { Component, OnInit } from '@angular/core';
 import { HttpHeaders } from '@angular/common/http';
 import { ActivatedRoute, Data, ParamMap, Router, RouterModule } from '@angular/router';
 import { combineLatest, filter, Observable, switchMap, tap } from 'rxjs';
-import { Clipboard } from '@angular/cdk/clipboard';
-import { NgbModal, NgbTooltip } from '@ng-bootstrap/ng-bootstrap';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
 import SharedModule from 'app/shared/shared.module';
 import { SortDirective, SortByDirective } from 'app/shared/sort';
 import { DurationPipe, FormatMediumDatetimePipe, FormatMediumDatePipe } from 'app/shared/date';
+import { CopyButtonComponent } from 'app/shared/copy/copy-button.component';
 import { ItemCountComponent } from 'app/shared/pagination';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
@@ -25,9 +25,6 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 /** Minimum number of characters the name and code filters need before they are searched. */
 const MIN_SEARCH_LENGTH = 2;
 
-/** How long the copy confirmation stays visible, in milliseconds. */
-const COPY_MESSAGE_DURATION = 1500;
-
 @Component({
   standalone: true,
   selector: 'jhi-customer',
@@ -42,6 +39,7 @@ const COPY_MESSAGE_DURATION = 1500;
     FormatMediumDatetimePipe,
     FormatMediumDatePipe,
     ItemCountComponent,
+    CopyButtonComponent,
     NgIf,
     MatInputModule,
     ReactiveFormsModule,
@@ -68,7 +66,6 @@ export class CustomerComponent implements OnInit {
   constructor(
     protected customerService: CustomerService,
     protected customerData: CustomerData,
-    protected clipboard: Clipboard,
     protected activatedRoute: ActivatedRoute,
     public router: Router,
     protected modalService: NgbModal,
@@ -229,12 +226,5 @@ export class CustomerComponent implements OnInit {
 
   protected getCustomerUserAccess(): CustomerAccess {
     return CUSTOMER_USER_ACCESS;
-  }
-
-  /** Copies the text to the clipboard and briefly shows the outcome next to the icon. */
-  protected copyToClipboard(text: string, tooltip: NgbTooltip): void {
-    tooltip.ngbTooltip = this.clipboard.copy(text) ? 'Copied' : 'Copy failed';
-    tooltip.open();
-    setTimeout(() => tooltip.close(), COPY_MESSAGE_DURATION);
   }
 }

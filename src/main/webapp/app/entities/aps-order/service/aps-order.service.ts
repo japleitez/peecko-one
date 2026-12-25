@@ -49,6 +49,11 @@ export class ApsOrderService {
     return this.http.get<IApsOrderInfo[]>(`${this.resourceUrl}/info`, { params: options, observe: 'response' });
   }
 
+  /** Period (YYYYMM) of the next individual order of a plan. */
+  nextPeriod(apsPlanId: number): Observable<number> {
+    return this.http.get<number>(`${this.resourceUrl}/next-period`, { params: { apsPlanId } });
+  }
+
   batchOrders(req?: any): Observable<EntityInfoArrayResponseType> {
     const options = createRequestOption(req);
     return this.http.get<IApsOrderInfo[]>(`${this.resourceUrl}/batch/orders`, { params: options, observe: 'response' });
@@ -103,5 +108,4 @@ export class ApsOrderService {
   downloadInvoice(id: number): Observable<Blob> {
     return this.http.get(`${this.resourceUrl}/${id}/download/invoice`, { responseType: 'blob' });
   }
-
 }

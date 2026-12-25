@@ -11,12 +11,16 @@ import com.peecko.one.domain.Agency;
 import com.peecko.one.domain.ApsOrder;
 import com.peecko.one.domain.ApsPlan;
 import com.peecko.one.domain.Customer;
+import com.peecko.one.domain.enumeration.PlanState;
 import com.peecko.one.repository.AgencyRepository;
 import com.peecko.one.repository.ApsOrderRepository;
 import com.peecko.one.repository.ApsPlanRepository;
 import com.peecko.one.repository.CustomerRepository;
 import com.peecko.one.service.UserService;
+import com.peecko.one.utils.PeriodUtils;
 import jakarta.persistence.EntityManager;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicLong;
@@ -28,6 +32,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -41,8 +46,8 @@ class ApsOrderResourceIT {
     private static final Long DEFAULT_AGENCY_ID = 1L;
     private static final String DEFAULT_COUNTRY = "LU";
 
-    private static final Integer DEFAULT_PERIOD = 1;
-    private static final Integer UPDATED_PERIOD = 2;
+    private static final Integer DEFAULT_PERIOD = 202401;
+    private static final Integer UPDATED_PERIOD = 202402;
 
     private static final String DEFAULT_LICENSE = "AAAAAAAAAA";
     private static final String UPDATED_LICENSE = "BBBBBBBBBB";
@@ -138,6 +143,7 @@ class ApsOrderResourceIT {
         apsPlan.setCustomer(customer);
         apsPlan.setAgencyId(agency.getId());
         apsPlan.setCountry(customer.getCountry());
+        apsPlan.setState(PlanState.ACTIVE);
         apsPlan = apsPlanRepository.saveAndFlush(apsPlan);
 
         apsOrder = createEntity(em);
@@ -149,6 +155,7 @@ class ApsOrderResourceIT {
     @Transactional
     void createApsOrder() throws Exception {
         int databaseSizeBeforeCreate = apsOrderRepository.findAll().size();
+        apsOrder.setPeriod(currentPeriod());
         // Create the ApsOrder
         restApsOrderMockMvc
             .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(TestUtil.convertObjectToJsonBytes(apsOrder)))
@@ -158,12 +165,166 @@ class ApsOrderResourceIT {
         List<ApsOrder> apsOrderList = apsOrderRepository.findAll();
         assertThat(apsOrderList).hasSize(databaseSizeBeforeCreate + 1);
         ApsOrder testApsOrder = apsOrderList.get(apsOrderList.size() - 1);
-        assertThat(testApsOrder.getPeriod()).isEqualTo(DEFAULT_PERIOD);
+        assertThat(testApsOrder.getPeriod()).isEqualTo(currentPeriod());
         assertThat(testApsOrder.getLicense()).isEqualTo(DEFAULT_LICENSE);
         assertThat(testApsOrder.getUnitPrice()).isEqualTo(DEFAULT_UNIT_PRICE);
         assertThat(testApsOrder.getVatRate()).isEqualTo(DEFAULT_VAT_RATE);
         assertThat(testApsOrder.getNumberOfUsers()).isEqualTo(DEFAULT_NUMBER_OF_USERS);
         assertThat(testApsOrder.getInvoiceNumber()).isEqualTo(DEFAULT_INVOICE_NUMBER);
+    }
+
+    private static Integer currentPeriod() {
+        return PeriodUtils.getPeriod(YearMonth.now());
+    }
+
+    private void saveOrder(ApsPlan plan, Integer period) {
+        ApsOrder order = createEntity(em).period(period);
+        order.setApsPlan(plan);
+        order.setCustomerId(plan.getCustomer().getId());
+        apsOrderRepository.saveAndFlush(order);
+    }
+
+    private ResultActions getNextPeriod(Long planId) throws Exception {
+        return restApsOrderMockMvc.perform(get(ENTITY_API_URL + "/next-period").param("apsPlanId", planId.toString()));
+    }
+
+    private ResultActions postOrder(Long customerId, Long planId, Integer period) throws Exception {
+        String json = String.format(
+            "{\"customerId\":%d,\"apsPlan\":{\"id\":%d},\"period\":%d,\"license\":\"OTHER\",\"unitPrice\":5,\"vatRate\":17,\"agencyId\":999999}",
+            customerId,
+            planId,
+            period
+        );
+        return restApsOrderMockMvc.perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private void expectRejected(ResultActions result, String error) throws Exception {
+        result.andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("error." + error));
+    }
+
+    @Test
+    @Transactional
+    void createApsOrderIsAssociatedWithTheCustomerAndPlan() throws Exception {
+        customer.setVatRate(8D);
+        saveOrder(apsPlan, 202512);
+        // the request has another VAT rate, license and agency
+        postOrder(customer.getId(), apsPlan.getId(), 202601).andExpect(status().isCreated());
+        em.flush();
+        em.clear();
+
+        List<ApsOrder> orders = apsOrderRepository.getByContract(apsPlan.getContract());
+        assertThat(orders).hasSize(2);
+        ApsOrder created = orders.stream().filter(order -> order.getPeriod() == 202601).findAny().orElseThrow();
+        assertThat(created.getVatRate()).isEqualTo(8D);
+        assertThat(created.getApsPlan().getId()).isEqualTo(apsPlan.getId());
+        assertThat(created.getCustomerId()).isEqualTo(customer.getId());
+        assertThat(created.getAgencyId()).isEqualTo(agency.getId());
+        assertThat(created.getCountry()).isEqualTo(apsPlan.getCountry());
+        assertThat(created.getLicense()).isEqualTo(apsPlan.getLicense());
+        assertThat(created.getNumberOfUsers()).isZero();
+        assertThat(created.getUnitPrice()).isEqualTo(5D);
+    }
+
+    @Test
+    @Transactional
+    void createApsOrderValidatesTheCustomerAndPlan() throws Exception {
+        Customer other = customerRepository.saveAndFlush(CustomerResourceIT.createEntity(em).code("OTHER").agency(agency));
+
+        saveOrder(apsPlan, 202512);
+
+        expectRejected(postOrder(null, apsPlan.getId(), 202601), "customerrequired");
+        expectRejected(postOrder(customer.getId(), null, 202601), "plannotfound");
+        expectRejected(postOrder(customer.getId(), Long.MAX_VALUE, 202601), "plannotfound");
+        expectRejected(postOrder(other.getId(), apsPlan.getId(), 202601), "plancustomermismatch");
+        expectRejected(postOrder(customer.getId(), apsPlan.getId(), 202613), "periodnotnext");
+
+        apsPlan.setAgencyId(agency.getId() + 1);
+        expectRejected(postOrder(customer.getId(), apsPlan.getId(), 202601), "plannotfound");
+        apsPlan.setAgencyId(agency.getId());
+
+        apsPlan.setState(PlanState.CLOSED);
+        expectRejected(postOrder(customer.getId(), apsPlan.getId(), 202601), "plannotactive");
+        apsPlan.setState(PlanState.ACTIVE);
+
+        postOrder(customer.getId(), apsPlan.getId(), 202601).andExpect(status().isCreated());
+        expectRejected(postOrder(customer.getId(), apsPlan.getId(), 202601), "periodnotnext");
+        expectRejected(postOrder(customer.getId(), apsPlan.getId(), 202603), "periodnotnext");
+        postOrder(customer.getId(), apsPlan.getId(), 202602).andExpect(status().isCreated());
+    }
+
+    @Test
+    @Transactional
+    void nextPeriodFollowsTheLastOrderOfThePlan() throws Exception {
+        ApsPlan otherPlan = ApsPlanResourceIT.createEntity(em).contract("OTHER202601").customer(customer);
+        otherPlan.setAgencyId(agency.getId());
+        otherPlan.setCountry(customer.getCountry());
+        otherPlan = apsPlanRepository.saveAndFlush(otherPlan);
+        saveOrder(otherPlan, 203005);
+
+        getNextPeriod(apsPlan.getId()).andExpect(status().isOk()).andExpect(content().string(currentPeriod().toString()));
+
+        saveOrder(apsPlan, 202612);
+        saveOrder(apsPlan, 202608);
+        getNextPeriod(apsPlan.getId()).andExpect(content().string("202701"));
+
+        saveOrder(apsPlan, 202708);
+        getNextPeriod(apsPlan.getId()).andExpect(content().string("202709"));
+
+        expectRejected(getNextPeriod(Long.MAX_VALUE), "plannotfound");
+        apsPlan.setAgencyId(agency.getId() + 1);
+        expectRejected(getNextPeriod(apsPlan.getId()), "plannotfound");
+    }
+
+    @Test
+    @Transactional
+    void batchReusesOrdersCreatedIndividually() throws Exception {
+        apsPlan.setStarts(LocalDate.of(2025, 1, 1));
+        apsPlan.setEnds(null);
+        apsPlanRepository.saveAndFlush(apsPlan);
+        saveOrder(apsPlan, 202512);
+        postOrder(customer.getId(), apsPlan.getId(), 202601).andExpect(status().isCreated());
+
+        for (String period : List.of("202601", "202602")) {
+            restApsOrderMockMvc
+                .perform(get(ENTITY_API_URL + "/batch/orders").param("period", period).param("contract", apsPlan.getContract()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+        }
+
+        assertThat(apsOrderRepository.getByContract(apsPlan.getContract()))
+            .extracting(ApsOrder::getPeriod)
+            .containsExactlyInAnyOrder(202512, 202601, 202602);
+    }
+
+    @Test
+    @Transactional
+    void customerAndPlanOfAnExistingApsOrderCannotBeChanged() throws Exception {
+        apsOrderRepository.saveAndFlush(apsOrder);
+        Customer otherCustomer = customerRepository.saveAndFlush(CustomerResourceIT.createEntity(em).code("OTHER").agency(agency));
+        ApsPlan otherPlan = ApsPlanResourceIT.createEntity(em).contract("OTHER202601").customer(otherCustomer);
+        otherPlan.setAgencyId(agency.getId());
+        otherPlan.setCountry(otherCustomer.getCountry());
+        otherPlan = apsPlanRepository.saveAndFlush(otherPlan);
+        String json = String.format(
+            "{\"id\":%d,\"customerId\":%d,\"apsPlan\":{\"id\":%d},\"period\":202401,\"license\":\"X\",\"unitPrice\":5,\"vatRate\":17}",
+            apsOrder.getId(),
+            otherCustomer.getId(),
+            otherPlan.getId()
+        );
+
+        restApsOrderMockMvc
+            .perform(put(ENTITY_API_URL_ID, apsOrder.getId()).contentType(MediaType.APPLICATION_JSON).content(json))
+            .andExpect(status().isOk());
+        restApsOrderMockMvc
+            .perform(patch(ENTITY_API_URL_ID, apsOrder.getId()).contentType("application/merge-patch+json").content(json))
+            .andExpect(status().isOk());
+        em.flush();
+        em.clear();
+
+        ApsOrder saved = apsOrderRepository.getByContract(apsPlan.getContract()).get(0);
+        assertThat(saved.getCustomerId()).isEqualTo(customer.getId());
+        assertThat(saved.getApsPlan().getId()).isEqualTo(apsPlan.getId());
+        assertThat(saved.getUnitPrice()).isEqualTo(5D);
     }
 
     @Test
@@ -325,10 +486,10 @@ class ApsOrderResourceIT {
         List<ApsOrder> apsOrderList = apsOrderRepository.findAll();
         assertThat(apsOrderList).hasSize(databaseSizeBeforeUpdate);
         ApsOrder testApsOrder = apsOrderList.get(apsOrderList.size() - 1);
-        assertThat(testApsOrder.getPeriod()).isEqualTo(UPDATED_PERIOD);
+        assertThat(testApsOrder.getPeriod()).isEqualTo(DEFAULT_PERIOD); // immutable
         assertThat(testApsOrder.getLicense()).isEqualTo(UPDATED_LICENSE);
         assertThat(testApsOrder.getUnitPrice()).isEqualTo(UPDATED_UNIT_PRICE);
-        assertThat(testApsOrder.getVatRate()).isEqualTo(UPDATED_VAT_RATE);
+        assertThat(testApsOrder.getVatRate()).isEqualTo(DEFAULT_VAT_RATE); // immutable
     }
 
     @Test
@@ -419,10 +580,10 @@ class ApsOrderResourceIT {
         assertThat(apsOrderList).hasSize(databaseSizeBeforeUpdate);
         ApsOrder testApsOrder = apsOrderList.get(apsOrderList.size() - 1);
 
-        assertThat(testApsOrder.getPeriod()).isEqualTo(UPDATED_PERIOD);
+        assertThat(testApsOrder.getPeriod()).isEqualTo(DEFAULT_PERIOD); // immutable
         assertThat(testApsOrder.getLicense()).isEqualTo(UPDATED_LICENSE);
         assertThat(testApsOrder.getUnitPrice()).isEqualTo(UPDATED_UNIT_PRICE);
-        assertThat(testApsOrder.getVatRate()).isEqualTo(UPDATED_VAT_RATE);
+        assertThat(testApsOrder.getVatRate()).isEqualTo(DEFAULT_VAT_RATE); // immutable
 
         assertThat(testApsOrder.getNumberOfUsers()).isEqualTo(DEFAULT_NUMBER_OF_USERS);
         assertThat(testApsOrder.getInvoiceNumber()).isEqualTo(DEFAULT_INVOICE_NUMBER);

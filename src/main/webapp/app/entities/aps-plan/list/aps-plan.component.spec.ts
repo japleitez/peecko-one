@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpHeaders, HttpResponse } from '@angular/common/http';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 
 import { ApsPlanService } from '../service/aps-plan.service';
 
@@ -116,6 +116,64 @@ describe('ApsPlan Management Component', () => {
       comp.load();
 
       expect(service.query).toHaveBeenLastCalledWith(expect.objectContaining({ customerCode: 'GLX' }));
+    });
+  });
+
+  describe('sorting and paging', () => {
+    let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+    let navigate: jest.SpyInstance;
+
+    const respond = (ids: number[], total: number): any =>
+      of(new HttpResponse({ body: ids.map(id => ({ id })), headers: new HttpHeaders({ 'X-Total-Count': String(total) }) }));
+
+    beforeEach(() => {
+      params = new BehaviorSubject(convertToParamMap({ page: '3', sort: 'starts,desc' }));
+      (TestBed.inject(ActivatedRoute) as any).queryParamMap = params;
+      navigate = jest.spyOn(comp.router, 'navigate').mockImplementation((_commands, extras) => {
+        params.next(convertToParamMap(extras!.queryParams!));
+        return Promise.resolve(true);
+      });
+      jest.spyOn(service, 'query').mockReturnValue(respond([9, 2, 5], 43));
+      comp.ngOnInit();
+    });
+
+    it('should request the page of the route and keep the order of the backend', () => {
+      expect(service.query).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, size: 20, sort: ['starts,desc', 'id,asc'] }));
+      expect(comp.apsPlans?.map(plan => plan.id)).toEqual([9, 2, 5]);
+      expect(comp.totalItems).toBe(43);
+    });
+
+    it('should keep the sorting when another page is chosen', () => {
+      comp.navigateToPage(2);
+
+      expect(service.query).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, sort: ['starts,desc', 'id,asc'] }));
+    });
+
+    it('should show the first page of a new search', () => {
+      comp.contract = 'ABC';
+      comp.search();
+
+      expect(service.query).toHaveBeenCalledTimes(2);
+      expect(service.query).toHaveBeenLastCalledWith(expect.objectContaining({ page: 0, contract: 'ABC' }));
+    });
+
+    it('should send one request per page change after refreshing', () => {
+      comp.navigateToPage(1);
+      comp.search();
+      comp.search();
+      jest.mocked(service.query).mockClear();
+      comp.navigateToPage(2);
+
+      expect(service.query).toHaveBeenCalledTimes(1);
+    });
+
+    it('should go to the last page when the current one no longer exists', () => {
+      jest.mocked(service.query).mockReturnValueOnce(respond([], 40));
+      comp.load();
+
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(comp.page).toBe(2);
+      expect(comp.apsPlans).toHaveLength(3);
     });
   });
 

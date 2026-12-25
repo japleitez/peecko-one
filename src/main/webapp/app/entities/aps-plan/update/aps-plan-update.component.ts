@@ -143,6 +143,12 @@ export class ApsPlanUpdateComponent implements OnInit {
     return !this.apsPlan && !!customer && typeof customer !== 'string' && !customer.license;
   }
 
+  /** Shown for reference only; it is not part of the plan. */
+  protected customerVatRate(): number | null {
+    const customer = this.customerControl().value;
+    return typeof customer === 'string' ? null : customer?.vatRate ?? null;
+  }
+
   protected customerControl(): FormControl<ICustomer | string | null> {
     return this.editForm.get('customer') as FormControl<ICustomer | string | null>;
   }

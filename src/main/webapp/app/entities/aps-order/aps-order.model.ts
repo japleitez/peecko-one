@@ -20,6 +20,7 @@ export interface IApsOrder {
   apsMemberships?: IApsMembership[] | null;
   invoices?: IInvoice[] | null;
   apsPlan?: IApsPlan | null;
+  customerId?: number | null;
 }
 
 export type NewApsOrder = Omit<IApsOrder, 'id'> & { id: null; invoiceSent: false };
@@ -58,7 +59,7 @@ export const APS_ORDER_USER_ACCESS: ApsOrderAccess = {
   period: { listable: true, visible: true, disabled: true },
   license: { listable: true, visible: true, disabled: true },
   unitPrice: { listable: true, visible: true, disabled: false },
-  vatRate: { listable: true, visible: true, disabled: false },
+  vatRate: { listable: true, visible: true, disabled: true },
   numberOfUsers: { listable: true, visible: true, disabled: true },
   invoiceNumber: { listable: true, visible: true, disabled: true },
   plan: { listable: true, visible: true, disabled: false },

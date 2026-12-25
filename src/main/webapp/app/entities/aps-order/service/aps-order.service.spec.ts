@@ -36,6 +36,14 @@ describe('ApsOrder Service', () => {
       expect(expectedResult).toMatchObject(expected);
     });
 
+    it('should get the next period of a plan', () => {
+      let period: number | undefined;
+      service.nextPeriod(10).subscribe(result => (period = result));
+
+      httpMock.expectOne(req => req.url.endsWith('/next-period') && req.params.get('apsPlanId') === '10').flush(202701);
+      expect(period).toBe(202701);
+    });
+
     it('should create a ApsOrder', () => {
       const apsOrder = { ...sampleWithNewData };
       const returnedFromService = { ...requireRestSample };

@@ -206,22 +206,7 @@
 
               <td *ngIf="ua.license.listable" class="text-nowrap">
                 <span>{{ customer.license }}</span>
-                @if (customer.license) {
-                  <button
-                    type="button"
-                    class="btn btn-link btn-sm p-0 ms-1"
-                    data-cy="copyLicenseButton"
-                    title="Copy license"
-                    [attr.aria-label]="'Copy license ' + customer.license"
-                    ngbTooltip="Copied"
-                    triggers="manual"
-                    container="body"
-                    #copyTooltip="ngbTooltip"
-                    (click)="copyToClipboard(customer.license, copyTooltip)"
-                  >
-                    <fa-icon icon="copy"></fa-icon>
-                  </button>
-                }
+                <jhi-copy-button label="license" [text]="customer.license" testId="copyLicenseButton"></jhi-copy-button>
               </td>
               <td *ngIf="ua.state.listable">{{ customer.state }}</td>
               <td *ngIf="ua.name.listable">
@@ -232,22 +217,7 @@
               </td>
               <td *ngIf="ua.code.listable" class="text-nowrap">
                 <span>{{ customer.code }}</span>
-                @if (customer.code) {
-                  <button
-                    type="button"
-                    class="btn btn-link btn-sm p-0 ms-1"
-                    data-cy="copyCodeButton"
-                    title="Copy code"
-                    [attr.aria-label]="'Copy code ' + customer.code"
-                    ngbTooltip="Copied"
-                    triggers="manual"
-                    container="body"
-                    #copyTooltip="ngbTooltip"
-                    (click)="copyToClipboard(customer.code, copyTooltip)"
-                  >
-                    <fa-icon icon="copy"></fa-icon>
-                  </button>
-                }
+                <jhi-copy-button label="code" [text]="customer.code" testId="copyCodeButton"></jhi-copy-button>
               </td>
 
               <td class="text-end">

@@ -4,8 +4,11 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { FormBuilder } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { of, Subject, from } from 'rxjs';
 
+import { fontAwesomeIcons } from 'app/config/font-awesome-icons';
 import { ICustomer } from 'app/entities/customer/customer.model';
 import { CustomerService } from 'app/entities/customer/service/customer.service';
 import { ApsPlanService } from '../service/aps-plan.service';
@@ -13,6 +16,46 @@ import { IApsPlan } from '../aps-plan.model';
 import { ApsPlanFormService } from './aps-plan-form.service';
 
 import { ApsPlanUpdateComponent } from './aps-plan-update.component';
+
+describe('ApsPlan Update Component customer VAT rate', () => {
+  function render(apsPlan: IApsPlan | null): ComponentFixture<ApsPlanUpdateComponent> {
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule, NoopAnimationsModule, ApsPlanUpdateComponent],
+      providers: [{ provide: ActivatedRoute, useValue: { data: of({ apsPlan }) } }],
+    });
+    TestBed.inject(FaIconLibrary).addIcons(...fontAwesomeIcons);
+    const fixture = TestBed.createComponent(ApsPlanUpdateComponent);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  const vatInput = (fixture: ComponentFixture<ApsPlanUpdateComponent>): HTMLInputElement =>
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('[data-cy="customerVatRate"]')!;
+
+  it('should follow the selected customer of a new plan', () => {
+    const fixture = render(null);
+    const { customer } = fixture.componentInstance.editForm.controls;
+    expect(vatInput(fixture).readOnly).toBe(true);
+    expect(vatInput(fixture).value).toBe('');
+
+    for (const [value, shown] of [
+      [{ id: 1, vatRate: 17 }, '17'],
+      [{ id: 2, vatRate: 0 }, '0'],
+      [null, ''],
+    ] as [ICustomer | null, string][]) {
+      customer.setValue(value);
+      fixture.detectChanges();
+      expect(vatInput(fixture).value).toBe(shown);
+    }
+  });
+
+  it('should show the rate of the customer of an existing plan', () => {
+    const fixture = render({ id: 456, customer: { id: 1, name: 'ACME', vatRate: 17 } });
+    expect(vatInput(fixture).value).toBe('17');
+    expect(vatInput(fixture).readOnly).toBe(true);
+    expect(fixture.componentInstance.editForm.controls.customer.disabled).toBe(true);
+  });
+});
 
 describe('ApsPlan Management Update Component', () => {
   let comp: ApsPlanUpdateComponent;

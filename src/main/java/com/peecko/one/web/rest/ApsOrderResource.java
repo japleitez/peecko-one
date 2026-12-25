@@ -207,6 +207,18 @@ public class ApsOrderResource {
     }
 
     /**
+     * {@code GET  /aps-orders/next-period} : get the period (YYYYMM) of the next individual order of a plan.
+     *
+     * @param apsPlanId the id of the plan.
+     * @return the period, or status {@code 400 (Bad Request)} if the plan does not exist.
+     */
+    @GetMapping("/next-period")
+    public Integer getNextPeriod(@RequestParam Long apsPlanId) {
+        log.debug("REST request to get the next period of ApsPlan : {}", apsPlanId);
+        return apsOrderService.getNextPeriod(apsPlanId);
+    }
+
+    /**
      * {@code GET  /aps-orders/:id} : get the "id" apsOrder.
      *
      * @param id the id of the apsOrder to retrieve.

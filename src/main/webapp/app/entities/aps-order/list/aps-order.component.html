@@ -41,6 +41,16 @@
       <span>Refresh</span>
     </button>
 
+    <button
+      id="jh-create-entity"
+      data-cy="entityCreateButton"
+      class="btn btn-primary text-nowrap jh-create-entity create-aps-order"
+      [routerLink]="['/aps-order/new']"
+    >
+      <fa-icon icon="plus"></fa-icon>
+      <span> Add Order</span>
+    </button>
+
     <button class="btn btn-info" (click)="cleanSearchForm()" [disabled]="isLoading">
       <fa-icon icon="times"></fa-icon>
     </button>

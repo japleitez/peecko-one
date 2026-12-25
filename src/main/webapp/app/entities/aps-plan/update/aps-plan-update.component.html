@@ -16,18 +16,32 @@
           >
             <legend class="fs-5 border-bottom pb-2 mb-3">General Information</legend>
 
-            <div class="mb-3" *ngIf="ua.customer.visible">
-              @if (apsPlan) {
-                <label class="form-label">Customer</label>
-                <input type="text" class="form-control-read" value="{{ apsPlan.customer?.name }}" [readonly]="true" />
-              } @else {
-                <jhi-customer-selector
-                  [control]="customerControl()"
-                  [cl]="'w-100'"
-                  [required]="false"
-                  id="field_customer"
-                ></jhi-customer-selector>
-              }
+            <div class="row" *ngIf="ua.customer.visible">
+              <div class="col-md-6 mb-3">
+                @if (apsPlan) {
+                  <label class="form-label">Customer</label>
+                  <input type="text" class="form-control-read" value="{{ apsPlan.customer?.name }}" [readonly]="true" />
+                } @else {
+                  <jhi-customer-selector
+                    [control]="customerControl()"
+                    [cl]="'w-100'"
+                    [required]="false"
+                    id="field_customer"
+                  ></jhi-customer-selector>
+                }
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label" for="field_customerVatRate">VAT Rate (%)</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="field_customerVatRate"
+                  data-cy="customerVatRate"
+                  [value]="customerVatRate() ?? ''"
+                  [readonly]="true"
+                />
+              </div>
             </div>
 
             <div class="row">

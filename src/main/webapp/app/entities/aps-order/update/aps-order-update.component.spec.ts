@@ -4,7 +4,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { FormBuilder } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
-import { of, Subject, from } from 'rxjs';
+import { of, Subject, from, throwError } from 'rxjs';
 
 import { IApsPlan } from 'app/entities/aps-plan/aps-plan.model';
 import { ApsPlanService } from 'app/entities/aps-plan/service/aps-plan.service';
@@ -59,6 +59,105 @@ describe('ApsOrder Management Update Component', () => {
       expect(comp.editForm.getRawValue().apsPlan).toEqual(apsPlan);
       expect(comp.apsOrder).toEqual(apsOrder);
     });
+  });
+
+  describe('new order', () => {
+    const customer = { id: 1, name: 'Acme', vatRate: 17 };
+    const plan = { id: 10, contract: 'A', license: 'LIC', unitPrice: 5 };
+    let plans: jest.SpyInstance;
+    let nextPeriod: jest.SpyInstance;
+
+    const respond = (body: any): any => of(new HttpResponse({ body }));
+
+    beforeEach(() => {
+      plans = jest.spyOn(apsPlanService, 'query').mockReturnValue(respond([plan]));
+      nextPeriod = jest.spyOn(apsOrderService, 'nextPeriod').mockReturnValue(of(202701));
+      activatedRoute.data = of({ apsOrder: null });
+      comp.ngOnInit();
+    });
+
+    it('should require a plan', () => {
+      expect(comp.editForm.controls.apsPlan.hasError('required')).toBe(true);
+      expect(comp.editForm.valid).toBe(false);
+    });
+
+    it('should select the only active plan and fill in the values of the customer and plan', () => {
+      comp.customerControl.setValue(customer);
+
+      expect(plans).toHaveBeenCalledWith(expect.objectContaining({ customerId: 1, state: 'ACTIVE' }));
+      expect(comp.editForm.getRawValue()).toMatchObject({ apsPlan: plan, license: 'LIC', unitPrice: 5, vatRate: 17, numberOfUsers: 0 });
+      expect(comp.editForm.valid).toBe(true);
+    });
+
+    it('should reset the plan when the customer changes', () => {
+      comp.customerControl.setValue(customer);
+      plans.mockReturnValue(respond([plan, { id: 11, contract: 'B' }]));
+      comp.customerControl.setValue({ id: 2, name: 'Other', vatRate: 3 });
+
+      expect(comp.apsPlans).toHaveLength(2);
+      expect(comp.editForm.getRawValue()).toMatchObject({ apsPlan: null, license: null, unitPrice: null, vatRate: 3 });
+    });
+
+    it('should take the period from the selected plan', () => {
+      const { period, vatRate } = comp.editForm.controls;
+      expect(comp['isPeriodMissing']()).toBe(true);
+
+      comp.customerControl.setValue(customer);
+      expect(nextPeriod).toHaveBeenCalledWith(10);
+      expect(period.value).toBe(202701);
+      expect(comp['isPeriodMissing']()).toBe(false);
+      expect(period.disabled).toBe(true);
+      expect(vatRate.disabled).toBe(true);
+
+      comp.customerControl.setValue(null);
+      expect(period.value).toBeNull();
+    });
+
+    it('should not keep the period of the previous plan when the next one cannot be loaded', () => {
+      comp.customerControl.setValue(customer);
+      nextPeriod.mockReturnValue(throwError(() => new Error()));
+      comp.editForm.controls.apsPlan.setValue({ id: 11 });
+      expect(comp['isPeriodMissing']()).toBe(true);
+
+      nextPeriod.mockReturnValue(of(202603));
+      comp.editForm.controls.apsPlan.setValue({ id: 12 });
+      expect(comp.editForm.controls.period.value).toBe(202603);
+    });
+
+    it('should reload the period when saving fails', () => {
+      jest.spyOn(apsOrderService, 'create').mockReturnValue(throwError(() => new Error()));
+      comp.customerControl.setValue(customer);
+      nextPeriod.mockReturnValue(of(202702));
+      comp.save();
+
+      expect(comp.editForm.controls.period.value).toBe(202702);
+      expect(comp.isSaving).toBe(false);
+    });
+
+    it('should send the selected customer and plan', () => {
+      const create = jest.spyOn(apsOrderService, 'create').mockReturnValue(new Subject());
+      comp.customerControl.setValue(customer);
+      comp.save();
+
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ id: null, customerId: 1, apsPlan: { id: 10 }, period: 202701, vatRate: 17 }),
+      );
+    });
+  });
+
+  it('should lock the customer and plan of an existing order', () => {
+    const query = jest.spyOn(apsPlanService, 'query');
+    jest.spyOn(comp['customerService'], 'find').mockReturnValue(of(new HttpResponse({ body: { id: 1, name: 'Acme' } })));
+    activatedRoute.data = of({ apsOrder: { id: 456, customerId: 1, period: 202601, vatRate: 3, apsPlan: { id: 10 } } });
+    comp.ngOnInit();
+    comp.customerControl.setValue({ id: 2 });
+
+    expect(comp.customerName).toBe('Acme');
+    expect(query).not.toHaveBeenCalled();
+    expect(comp.editForm.controls.apsPlan.disabled).toBe(true);
+    expect(comp.editForm.controls.period.disabled).toBe(true);
+    expect(comp.editForm.controls.vatRate.disabled).toBe(true);
+    expect(comp.editForm.getRawValue()).toMatchObject({ period: 202601, vatRate: 3, apsPlan: { id: 10 } });
   });
 
   describe('save', () => {

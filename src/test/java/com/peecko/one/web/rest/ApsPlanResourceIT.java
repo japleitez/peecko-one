@@ -370,6 +370,25 @@ class ApsPlanResourceIT {
 
     @Test
     @Transactional
+    void getAllApsPlansSortedByCustomerVatRate() throws Exception {
+        Customer other = CustomerResourceIT.createEntity(em).code("OTHER").agency(apsPlan.getCustomer().getAgency());
+        other.setVatRate(apsPlan.getCustomer().getVatRate() + 1);
+        em.persist(other);
+        ApsPlan otherPlan = createEntity(em).contract("OTHER202601").customer(other);
+        otherPlan.setAgencyId(apsPlan.getAgencyId());
+        otherPlan.setCountry(apsPlan.getCountry());
+        apsPlanRepository.saveAndFlush(apsPlan);
+        apsPlanRepository.saveAndFlush(otherPlan);
+
+        restApsPlanMockMvc
+            .perform(get(ENTITY_API_URL + "?sort=customer.vatRate,desc"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].id").value(otherPlan.getId()))
+            .andExpect(jsonPath("$[1].id").value(apsPlan.getId()));
+    }
+
+    @Test
+    @Transactional
     void getAllApsPlans() throws Exception {
         // Initialize the database
         apsPlanRepository.saveAndFlush(apsPlan);
