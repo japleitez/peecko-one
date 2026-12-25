@@ -12,6 +12,7 @@ import { of } from 'rxjs';
 
 import { fontAwesomeIcons } from 'app/config/font-awesome-icons';
 import { IApsPlan } from '../aps-plan.model';
+import { ApsPlanOrdersDialogComponent } from '../orders/aps-plan-orders-dialog.component';
 import { ApsPlanService } from '../service/aps-plan.service';
 import { ApsPlanComponent } from './aps-plan.component';
 
@@ -85,6 +86,18 @@ describe('ApsPlan list columns', () => {
   it('should show the paging controls', () => {
     expect(element.querySelector('jhi-item-count')?.textContent).toContain('43');
     expect(texts(element, 'ngb-pagination .page-link')).toEqual(expect.arrayContaining(['2', '3']));
+  });
+
+  it('should show the orders of a plan in a popup, without leaving the dashboard', () => {
+    const componentInstance: { apsPlan?: IApsPlan } = {};
+    const open = jest.spyOn(fixture.componentInstance['modalService'], 'open').mockReturnValue({ componentInstance } as any);
+    const navigate = jest.spyOn(fixture.componentInstance.router, 'navigate');
+
+    element.querySelectorAll<HTMLButtonElement>('[data-cy="entityOrdersButton"]')[1].click();
+
+    expect(open).toHaveBeenCalledWith(ApsPlanOrdersDialogComponent, expect.anything());
+    expect(componentInstance.apsPlan?.id).toBe(2);
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('should copy the code, contract and license of each row', () => {

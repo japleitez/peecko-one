@@ -3,6 +3,7 @@ package com.peecko.one.domain.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.peecko.one.domain.ApsOrder;
 import com.peecko.one.domain.ApsPlan;
+import java.time.Instant;
 
 public class ApsOrderInfo {
 
@@ -14,6 +15,8 @@ public class ApsOrderInfo {
     private final Integer numberOfUsers;
     private final String filename;
     private final String invoiceNumber;
+    private final boolean invoiceSent;
+    private final Instant invoiceSentAt;
     private final String contract;
     private final String pricing;
 
@@ -55,6 +58,8 @@ public class ApsOrderInfo {
             apsOrder.getNumberOfUsers(),
             apsOrder.getFilename(),
             apsOrder.getInvoiceNumber(),
+            apsOrder.isInvoiceSent(),
+            apsOrder.getInvoiceSentAt(),
             apsPlan.getContract(),
             apsPlan.getPricing().name(),
             apsPlan.getId(),
@@ -73,6 +78,8 @@ public class ApsOrderInfo {
         Integer numberOfUsers,
         String filename,
         String invoiceNumber,
+        boolean invoiceSent,
+        Instant invoiceSentAt,
         String contract,
         String pricing,
         Long apsPlanId,
@@ -88,6 +95,8 @@ public class ApsOrderInfo {
         this.numberOfUsers = numberOfUsers;
         this.filename = filename;
         this.invoiceNumber = invoiceNumber;
+        this.invoiceSent = invoiceSent;
+        this.invoiceSentAt = invoiceSentAt;
         this.contract = contract;
         this.pricing = pricing;
         this.apsPlanId = apsPlanId;
@@ -126,6 +135,14 @@ public class ApsOrderInfo {
 
     public String getInvoiceNumber() {
         return invoiceNumber;
+    }
+
+    public boolean isInvoiceSent() {
+        return invoiceSent;
+    }
+
+    public Instant getInvoiceSentAt() {
+        return invoiceSentAt;
     }
 
     public String getContract() {

@@ -13,6 +13,7 @@ import { ITEMS_PER_PAGE, PAGE_HEADER, TOTAL_COUNT_RESPONSE_HEADER } from 'app/co
 import { ItemCountComponent } from 'app/shared/pagination';
 import { APS_PLAN_ACCESS, ApsPlanAccess, IApsPlan } from '../aps-plan.model';
 import { EntityArrayResponseType, ApsPlanService } from '../service/aps-plan.service';
+import { ApsPlanOrdersDialogComponent } from '../orders/aps-plan-orders-dialog.component';
 import { ApsPlanDeleteDialogComponent } from '../delete/aps-plan-delete-dialog.component';
 import { NgIf } from '@angular/common';
 import { MatInputModule } from '@angular/material/input';
@@ -23,7 +24,6 @@ import { DATE_FORMAT, DATE_TIME_FORMAT } from '../../../config/input.constants';
 import { CustomerData } from '../../customer/service/customer.data';
 import { ICustomer } from '../../customer/customer.model';
 import { CustomerService } from '../../customer/service/customer.service';
-import { ApsPlanData } from '../service/aps-plan.data';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { CopyButtonComponent } from 'app/shared/copy/copy-button.component';
 
@@ -78,7 +78,6 @@ export class ApsPlanComponent implements OnInit {
     protected apsPlanService: ApsPlanService,
     protected customerData: CustomerData,
     protected customerService: CustomerService,
-    protected apsPlanData: ApsPlanData,
     protected activatedRoute: ActivatedRoute,
     public router: Router,
     protected modalService: NgbModal,
@@ -111,12 +110,9 @@ export class ApsPlanComponent implements OnInit {
     this.ends = null;
   }
 
-  navToApsOrder(a: IApsPlan): void {
-    this.apsPlanData.setContract(a.contract);
-    this.customerData.setCode(a.customer?.code);
-    this.router.navigate(['/aps-order'], {
-      relativeTo: this.activatedRoute.parent,
-    });
+  showOrders(apsPlan: IApsPlan): void {
+    const modalRef = this.modalService.open(ApsPlanOrdersDialogComponent, { size: 'xl', backdrop: 'static', scrollable: true });
+    modalRef.componentInstance.apsPlan = apsPlan;
   }
 
   delete(apsPlan: IApsPlan): void {

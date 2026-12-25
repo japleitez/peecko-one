@@ -35,6 +35,7 @@ export interface IApsOrderInfo {
   filename?: string | null;
   invoiceNumber?: string | null;
   invoiceSent: boolean;
+  invoiceSentAt?: string | null;
   cstName: string | null;
   cstState: string | null;
   plnId: number;

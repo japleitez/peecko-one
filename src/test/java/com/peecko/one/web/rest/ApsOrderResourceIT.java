@@ -19,6 +19,7 @@ import com.peecko.one.repository.CustomerRepository;
 import com.peecko.one.service.UserService;
 import com.peecko.one.utils.PeriodUtils;
 import jakarta.persistence.EntityManager;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -411,6 +412,26 @@ class ApsOrderResourceIT {
 
         List<ApsOrder> apsOrderList = apsOrderRepository.findAll();
         assertThat(apsOrderList).hasSize(databaseSizeBeforeTest);
+    }
+
+    @Test
+    @Transactional
+    void getApsOrdersOfAPlanWithTheInvoiceDelivery() throws Exception {
+        apsOrder.setInvoiceSent(true);
+        apsOrder.setInvoiceSentAt(Instant.parse("2024-02-01T10:00:00Z"));
+        apsOrderRepository.saveAndFlush(apsOrder);
+        ApsPlan otherPlan = ApsPlanResourceIT.createEntity(em).contract("OTHER202601").customer(customer);
+        otherPlan.setAgencyId(agency.getId());
+        otherPlan.setCountry(customer.getCountry());
+        saveOrder(apsPlanRepository.saveAndFlush(otherPlan), DEFAULT_PERIOD);
+
+        restApsOrderMockMvc
+            .perform(get(ENTITY_API_URL + "/info").param("apsPlanId", apsPlan.getId().toString()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].id").value(apsOrder.getId()))
+            .andExpect(jsonPath("$[0].invoiceSent").value(true))
+            .andExpect(jsonPath("$[0].invoiceSentAt").value("2024-02-01T10:00:00Z"));
     }
 
     @Test
