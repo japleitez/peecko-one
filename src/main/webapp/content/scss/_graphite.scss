@@ -133,6 +133,11 @@ html {
   --mdc-dialog-supporting-text-color: #{$graphite-text};
 }
 
+/* the options of an autocomplete in a ng-bootstrap modal open above the modal ($zindex-modal is 1055) */
+.cdk-overlay-container {
+  z-index: 1060;
+}
+
 /* autocomplete panels marked compact-options (e.g. the customer filter on the plans dashboard): smaller option text */
 .mat-mdc-autocomplete-panel.compact-options {
   --mat-option-label-text-size: 0.85rem;

@@ -12,6 +12,11 @@ public abstract class PeriodUtils {
         return Integer.parseInt(yearMonth.toString().replace("-", ""));
     }
 
+    /** Whether the period is a year of four digits followed by a month from 01 to 12. */
+    public static boolean isValid(Integer period) {
+        return period != null && period >= 100001 && period <= 999912 && period % 100 >= 1 && period % 100 <= 12;
+    }
+
     public static YearMonth parse(Integer period) {
         return parse(String.valueOf(period));
     }

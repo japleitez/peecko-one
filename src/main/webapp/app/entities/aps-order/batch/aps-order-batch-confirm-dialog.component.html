@@ -1,0 +1,61 @@
+<form name="batchConfirmForm" role="form" novalidate (ngSubmit)="generate()" [formGroup]="confirmForm">
+  <div class="modal-header">
+    <h4 class="modal-title" data-cy="batchConfirmHeading">Confirm {{ title }}</h4>
+
+    <button type="button" class="btn-close" aria-label="Close" [disabled]="isSaving" (click)="cancel()"></button>
+  </div>
+
+  <div class="modal-body">
+    <jhi-alert-error></jhi-alert-error>
+
+    <p>
+      The operation <strong>{{ title }}</strong> will be executed with these parameters:
+    </p>
+
+    <dl class="row" data-cy="batchConfirmParameters">
+      <dt class="col-sm-3">Customer</dt>
+      <dd class="col-sm-9">
+        @if (parameters.customer) {
+          {{ parameters.customer.name }} ({{ parameters.customer.code }})
+        } @else {
+          All customers
+        }
+      </dd>
+      <dt class="col-sm-3">Contract</dt>
+      <dd class="col-sm-9">{{ parameters.apsPlan?.contract ?? 'All active plans' }}</dd>
+      <dt class="col-sm-3">Period</dt>
+      <dd class="col-sm-9">{{ parameters.period }}</dd>
+    </dl>
+
+    <label class="form-label" for="field_batchConfirmation"
+      >Type <strong>{{ command }}</strong> to confirm</label
+    >
+    <input
+      type="text"
+      class="form-control"
+      id="field_batchConfirmation"
+      data-cy="batchConfirmation"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      ngbAutofocus
+      formControlName="confirmation"
+      [readonly]="isSaving"
+    />
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-cy="batchConfirmCancel" [disabled]="isSaving" (click)="cancel()">
+      <fa-icon icon="ban"></fa-icon>&nbsp;<span>Cancel</span>
+    </button>
+
+    <button type="submit" class="btn btn-primary" data-cy="batchGenerate" [disabled]="!isConfirmed || isSaving">
+      @if (isSaving) {
+        <fa-icon icon="sync" [spin]="true"></fa-icon>
+      } @else {
+        <fa-icon [icon]="action === 'orders' ? 'tasks' : 'file-invoice'"></fa-icon>
+      }
+      <span>Generate</span>
+    </button>
+  </div>
+</form>

@@ -1,0 +1,67 @@
+<form name="batchForm" role="form" novalidate (ngSubmit)="confirm()" [formGroup]="batchForm">
+  <div class="modal-header">
+    <h4 class="modal-title" data-cy="apsOrderBatchDialogHeading">{{ title }}</h4>
+
+    <button type="button" class="btn-close" aria-label="Close" (click)="cancel()"></button>
+  </div>
+
+  <div class="modal-body">
+    <jhi-alert-error></jhi-alert-error>
+
+    <p>Leave the customer and the plan empty to include all active plans.</p>
+
+    <div class="mb-3" data-cy="batchCustomer">
+      <jhi-customer-selector
+        [control]="batchForm.controls.customer"
+        [required]="false"
+        [cl]="'w-100'"
+        label="Customer name (optional)"
+        inputId="field_batchCustomer"
+      ></jhi-customer-selector>
+    </div>
+
+    <div class="mb-3" data-cy="batchApsPlan">
+      <jhi-aps-plan-select
+        [control]="batchForm.controls.apsPlan"
+        [options]="apsPlans"
+        [required]="false"
+        [cl]="'w-100'"
+        label="Aps Plan (optional)"
+        inputId="field_batchApsPlan"
+      ></jhi-aps-plan-select>
+      @if (apsPlans?.length === 0) {
+        <small class="form-text text-warning">This customer has no active plan.</small>
+      }
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="field_batchPeriod">Period (mandatory)</label>
+      <input
+        type="text"
+        class="form-control"
+        id="field_batchPeriod"
+        data-cy="batchPeriod"
+        formControlName="period"
+        placeholder="YYYYMM"
+        maxlength="6"
+      />
+      @if (batchForm.controls.period.invalid && (batchForm.controls.period.dirty || batchForm.controls.period.touched)) {
+        @if (batchForm.controls.period.errors?.required) {
+          <small class="form-text text-danger">This field is required.</small>
+        } @else {
+          <small class="form-text text-danger">This field should be a valid month (YYYYMM).</small>
+        }
+      }
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-cy="batchCancel" (click)="cancel()">
+      <fa-icon icon="ban"></fa-icon>&nbsp;<span>Cancel</span>
+    </button>
+
+    <button type="submit" class="btn btn-primary" data-cy="batchContinue" [disabled]="batchForm.invalid">
+      <fa-icon [icon]="action === 'orders' ? 'tasks' : 'file-invoice'"></fa-icon>&nbsp;<span>Continue</span>
+    </button>
+  </div>
+</form>

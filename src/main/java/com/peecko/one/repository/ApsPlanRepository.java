@@ -33,15 +33,6 @@ public interface ApsPlanRepository extends JpaRepository<ApsPlan, Long>, JpaSpec
         @Param("ends") LocalDate ends
     );
 
-    @Query(
-        "from ApsPlan p join fetch p.customer where p.contract = :contract and p.state = 'ACTIVE' and p.starts <= :starts and (p.ends is null or p.ends >= :ends)"
-    )
-    List<ApsPlan> getByContractAndDatesAndActive(
-        @Param("contract") String contract,
-        @Param("starts") LocalDate starts,
-        @Param("ends") LocalDate ends
-    );
-
     /** Contracts made of the given prefix followed by exactly two characters, whatever the customer or agency. */
     @Query(
         "select p.contract from ApsPlan p where length(p.contract) = length(:prefix) + 2 and substring(p.contract, 1, length(:prefix)) = :prefix"

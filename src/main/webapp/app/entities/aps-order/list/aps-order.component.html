@@ -2,7 +2,6 @@
   <h2 id="page-heading" data-cy="ApsOrderHeading">
     <span>Monthly Orders</span>
   </h2>
-  <small data-cy="periodHelp">Period required to enable batch options</small>
   <div style="height: 1px; background: var(--bs-border-color); margin: 10px 0"></div>
 
   <div class="d-flex justify-content-end flex-wrap gap-2">
@@ -24,73 +23,15 @@
       placeholder="contract"
     ></jhi-aps-plan-select>
 
-    <!-- the period and the batch actions that need it; an outline keeps them aligned with the other controls.
-         The tooltips are on wrappers because disabled buttons do not react to the mouse -->
-    <div
-      class="d-flex gap-2 mx-1 rounded"
-      style="outline: 2px solid var(--bs-success); outline-offset: 3px"
-      role="group"
-      aria-label="Batch options"
-      data-cy="batchGroup"
-    >
-      <input
-        type="text"
-        matInput
-        class="form-text"
-        size="14"
-        maxlength="7"
-        data-cy="periodFilter"
-        [(ngModel)]="period"
-        placeholder="period (YYYYMM)"
-      />
-      <span title="Generate Orders">
-        <button
-          type="button"
-          class="btn btn-primary"
-          data-cy="batchOrders"
-          aria-label="Generate Orders"
-          (click)="batchOrders()"
-          [disabled]="disabledGenerate()"
-        >
-          <fa-icon icon="tasks" [fixedWidth]="true"></fa-icon>
-        </button>
-      </span>
-      <span title="Generate Invoices">
-        <button
-          type="button"
-          class="btn btn-primary"
-          data-cy="batchInvoices"
-          aria-label="Generate Invoices"
-          (click)="batchInvoice()"
-          [disabled]="disabledGenerate()"
-        >
-          <fa-icon icon="file-invoice" [fixedWidth]="true"></fa-icon>
-        </button>
-      </span>
-      <span title="Send Emails">
-        <button
-          type="button"
-          class="btn btn-primary"
-          data-cy="batchEmails"
-          aria-label="Send Emails"
-          (click)="batchEmails()"
-          [disabled]="disabledGenerate()"
-        >
-          <fa-icon icon="envelope" [fixedWidth]="true"></fa-icon>
-        </button>
-      </span>
-    </div>
-
     <input
       type="text"
       matInput
       class="form-text w-10"
       maxlength="7"
-      [(ngModel)]="starts"
-      placeholder="start"
-      (ngModelChange)="onStartChange($event)"
+      data-cy="periodFilter"
+      [(ngModel)]="period"
+      placeholder="period (YYYYMM)"
     />
-    <input type="text" matInput class="form-text w-10" maxlength="7" [(ngModel)]="ends" placeholder="end" />
 
     <button class="btn btn-info text-nowrap" (click)="refresh()" [disabled]="isLoading">
       <fa-icon icon="refresh" [spin]="isLoading"></fa-icon>
@@ -99,6 +40,30 @@
 
     <button class="btn btn-info" (click)="cleanSearchForm()" [disabled]="isLoading">
       <fa-icon icon="times"></fa-icon>
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      data-cy="batchOrders"
+      title="Generate Orders"
+      aria-label="Generate Orders"
+      (click)="openBatchDialog('orders')"
+      [disabled]="isLoading"
+    >
+      <fa-icon icon="tasks" [fixedWidth]="true"></fa-icon>
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      data-cy="batchInvoices"
+      title="Generate Invoices"
+      aria-label="Generate Invoices"
+      (click)="openBatchDialog('invoices')"
+      [disabled]="isLoading"
+    >
+      <fa-icon icon="file-invoice" [fixedWidth]="true"></fa-icon>
     </button>
 
     <button class="btn btn-info" (click)="previousState()" type="submit"><fa-icon icon="arrow-left"></fa-icon> <span> </span></button>

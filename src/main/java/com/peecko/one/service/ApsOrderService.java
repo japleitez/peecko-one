@@ -4,6 +4,7 @@ import com.peecko.one.domain.*;
 import com.peecko.one.domain.dto.ApsOrderInfo;
 import com.peecko.one.domain.enumeration.PlanState;
 import com.peecko.one.repository.*;
+import com.peecko.one.service.request.ApsOrderBatchRequest;
 import com.peecko.one.service.request.ApsOrderListRequest;
 import com.peecko.one.service.specs.ApsOrderSpecs;
 import com.peecko.one.utils.PeriodUtils;
@@ -153,21 +154,16 @@ public class ApsOrderService {
         return apsOrderRepository.findAll();
     }
 
-    public List<ApsOrderInfo> batchOrders(Integer period, String contract) {
+    /** Creates the missing orders of the active plans of the current agency that are included in the request. */
+    public List<ApsOrderInfo> batchOrders(ApsOrderBatchRequest request) {
+        Integer period = request.period();
         YearMonth yearMonth = PeriodUtils.parse(period);
         LocalDate periodEnds = yearMonth.atEndOfMonth();
         LocalDate periodStarts = yearMonth.atDay(1);
-        List<ApsOrder> orders;
-        List<ApsPlan> plans;
-        if (StringUtils.hasText(contract)) {
-            orders = apsOrderRepository.getByContactAndPeriod(contract, period);
-            plans = apsPlanRepository.getByContractAndDatesAndActive(contract, periodStarts, periodEnds);
-        } else {
-            Long agencyId = userService.getCurrentAgencyId();
-            orders = apsOrderRepository.getByAgencyAndPeriod(agencyId, period);
-            plans = apsPlanRepository.getByAgencyAndDatesAndActive(agencyId, periodStarts, periodEnds);
-        }
-        return plans.stream().map(p -> getOrCreateApsOrder(p, orders, period)).toList();
+        Long agencyId = userService.getCurrentAgencyId();
+        List<ApsOrder> orders = apsOrderRepository.getByAgencyAndPeriod(agencyId, period);
+        List<ApsPlan> plans = apsPlanRepository.getByAgencyAndDatesAndActive(agencyId, periodStarts, periodEnds);
+        return plans.stream().filter(request::includes).map(p -> getOrCreateApsOrder(p, orders, period)).toList();
     }
 
     private ApsOrderInfo getOrCreateApsOrder(ApsPlan apsPlan, List<ApsOrder> apsOrders, Integer period) {

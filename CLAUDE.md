@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this project is
 
-Peecko Admin (`peecko-one`) is a B2B back-office application for managing wellness/fitness app subscriptions. An **Agency** (Peecko itself) manages **Customers** (companies), who have **ApsPlans** (subscription contracts), which generate monthly **ApsOrders**, which produce **Invoices** sent by email as PDFs. Mobile app users (**ApsUsers**) and their devices (**ApsDevices**) are tracked per Customer.
+Peecko Admin (`peecko-one`) is a B2B back-office application for managing wellness/fitness app subscriptions. An **Agency** (Peecko itself) manages **Customers** (companies), who have **ApsPlans** (subscription contracts), which generate monthly **ApsOrders**, which produce **Invoices** as PDFs. Mobile app users (**ApsUsers**) and their devices (**ApsDevices**) are tracked per Customer.
 
 Generated with JHipster 8.1.0. Stack: Spring Boot 3.2.0 (Java 17), Angular 17, PostgreSQL, Liquibase, JWT auth.
 
@@ -21,6 +21,7 @@ npm start
 ```
 
 Requires PostgreSQL at `localhost:5432/admin` (username: `admin`, no password). Start with Docker:
+
 ```bash
 npm run docker:db:up
 ```
@@ -87,11 +88,10 @@ repository/      — Spring Data JPA repositories
 
 ### Business logic flow: monthly billing
 
-1. **`ApsOrderService.batchOrders(period, contract)`** — finds all active `ApsPlan`s for a period and creates an `ApsOrder` record for each (if not already present). Orders start with `numberOfUsers = 0`.
+1. **`ApsOrderService.batchOrders(request)`** — for a required period and an optional customer and contract, finds all active `ApsPlan`s for a period and creates an `ApsOrder` record for each (if not already present). Orders start with `numberOfUsers = 0`.
 2. **Members upload** — CSV upload via `ApsOrderResource` sets `numberOfUsers` on the order. Each row creates an `ApsMembership`.
-3. **`InvoiceService.batchInvoiceForAgency/Contract`** — for orders with subscribers, creates an `Invoice` + `InvoiceItem` using pricing from `ApsPricing` (lookup table by country/customer/quantity and `PricingType`: FIXED, FITNESS, WELLNESS).
+3. **`InvoiceService.batchInvoices(request)`** — takes the same parameters; for orders with subscribers, creates an `Invoice` + `InvoiceItem` using pricing from `ApsPricing` (lookup table by country/customer/quantity and `PricingType`: FIXED, FITNESS, WELLNESS).
 4. **Invoice PDF** — `InvoicePdfService` renders a Thymeleaf HTML template with country-aware locale/currency (from `CountryService`) then converts to PDF via `InvoicePdfGeneratorService`.
-5. **Invoice email** — `InvoiceEmailService` sends the PDF as an attachment to the customer's `billingEmail`.
 
 Invoice number format: `PCK{period}{count:03d}` (e.g., `PCK202401001`). Period is an integer `YYYYMM`.
 

@@ -19,6 +19,7 @@ import { MatButtonModule } from '@angular/material/button';
 export class CustomerSelectorComponent implements OnInit {
   @Input() control: FormControl<ICustomer | string | null> = new FormControl('');
   @Input() cl: string = 'w-20';
+  @Input() label: string = 'Customer name';
   /** id of the inner input, referenced by the label */
   @Input() inputId: string = 'field_customerSelect';
   /** Styles the field as a search filter without a label, where text that is not in the list, e.g. part of a code, is allowed */

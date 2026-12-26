@@ -1,6 +1,7 @@
 package com.peecko.one.web.rest;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasItem;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -295,6 +296,72 @@ class ApsOrderResourceIT {
         assertThat(apsOrderRepository.getByContract(apsPlan.getContract()))
             .extracting(ApsOrder::getPeriod)
             .containsExactlyInAnyOrder(202512, 202601, 202602);
+    }
+
+    private ApsPlan savePlan(String contract, Customer planCustomer) {
+        ApsPlan plan = ApsPlanResourceIT.createEntity(em).contract(contract).customer(planCustomer);
+        plan.setAgencyId(planCustomer.getAgency().getId());
+        plan.setCountry(planCustomer.getCountry());
+        plan.setState(PlanState.ACTIVE);
+        plan.setStarts(LocalDate.of(2025, 1, 1));
+        plan.setEnds(null);
+        return apsPlanRepository.saveAndFlush(plan);
+    }
+
+    private ResultActions batchOrders(String period, Long customerId, String contract) throws Exception {
+        return restApsOrderMockMvc.perform(
+            get(ENTITY_API_URL + "/batch/orders")
+                .param("period", period)
+                .param("customerId", customerId == null ? "" : customerId.toString())
+                .param("contract", contract)
+        );
+    }
+
+    private void expectContracts(ResultActions result, String... contracts) throws Exception {
+        result.andExpect(status().isOk()).andExpect(jsonPath("$[*].contract").value(containsInAnyOrder(contracts)));
+    }
+
+    @Test
+    @Transactional
+    void batchOrdersOnlyForTheSelectedCustomerAndContract() throws Exception {
+        apsPlan.setState(PlanState.CLOSED);
+        apsPlanRepository.saveAndFlush(apsPlan);
+        Customer other = customerRepository.saveAndFlush(CustomerResourceIT.createEntity(em).code("OTHER").agency(agency));
+        savePlan("BATCH-A1", customer);
+        savePlan("BATCH-A2", customer);
+        savePlan("BATCH-B1", other);
+        ApsPlan foreign = savePlan("BATCH-X1", customer);
+        foreign.setAgencyId(agency.getId() + 1);
+        apsPlanRepository.saveAndFlush(foreign);
+
+        expectContracts(batchOrders("202601", customer.getId(), "BATCH-A2"), "BATCH-A2");
+        assertThat(apsOrderRepository.getByContract("BATCH-A1")).isEmpty();
+        expectContracts(batchOrders("202601", customer.getId(), "BATCH-B1"));
+        expectContracts(batchOrders("202601", null, "BATCH-X1"));
+        expectContracts(batchOrders("202601", customer.getId(), ""), "BATCH-A1", "BATCH-A2");
+        assertThat(apsOrderRepository.getByContract("BATCH-B1")).isEmpty();
+        expectContracts(batchOrders("202601", null, "BATCH-B1"), "BATCH-B1");
+        batchOrders("202601", null, "").andExpect(status().isOk()).andExpect(jsonPath("$[*].contract").value(hasItem("BATCH-B1")));
+
+        assertThat(apsOrderRepository.getByContract("BATCH-A2")).hasSize(1);
+        assertThat(apsOrderRepository.getByContract("BATCH-X1")).isEmpty();
+    }
+
+    @Test
+    @Transactional
+    void batchRequiresAValidPeriod() throws Exception {
+        for (String batch : List.of("/batch/orders", "/batch/invoices")) {
+            restApsOrderMockMvc.perform(get(ENTITY_API_URL + batch)).andExpect(status().isBadRequest());
+            for (String period : List.of("", "2026", "202600", "202613", "2026011")) {
+                restApsOrderMockMvc.perform(get(ENTITY_API_URL + batch).param("period", period)).andExpect(status().isBadRequest());
+            }
+        }
+    }
+
+    @Test
+    @Transactional
+    void emailsCannotBeSentInBatch() throws Exception {
+        restApsOrderMockMvc.perform(get(ENTITY_API_URL + "/batch/emails").param("period", "202601")).andExpect(status().is4xxClientError());
     }
 
     @Test

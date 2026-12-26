@@ -301,6 +301,26 @@ class InvoiceResourceIT {
 
     @Test
     @Transactional
+    void batchInvoicesOnlyForTheSelectedCustomer() throws Exception {
+        apsOrder.setPeriod(202601);
+        apsPlan.setPricing(PricingType.FIXED);
+        em.flush();
+
+        restInvoiceMockMvc
+            .perform(get("/api/aps-orders/batch/invoices").param("period", "202601").param("customerId", "999999"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
+        assertThat(invoiceRepository.findByApsOrderId(apsOrder.getId())).isEmpty();
+
+        restInvoiceMockMvc
+            .perform(get("/api/aps-orders/batch/invoices").param("period", "202601").param("customerId", customer.getId().toString()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1));
+        assertThat(invoiceRepository.findByApsOrderId(apsOrder.getId())).isPresent();
+    }
+
+    @Test
+    @Transactional
     void plansAndOrdersCanBeFilteredForTheInvoiceForm() throws Exception {
         restInvoiceMockMvc
             .perform(get("/api/aps-plans").param("customerId", customer.getId().toString()).param("state", "ACTIVE"))

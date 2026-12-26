@@ -20,6 +20,7 @@ import { MatOptionModule } from '@angular/material/core';
 export class ApsPlanSelectComponent implements OnInit, OnChanges {
   @Input() control: FormControl<IApsPlan | string | null> = new FormControl('');
   @Input() cl: string = 'w-20';
+  @Input() label: string = 'Aps Plan';
   /** id of the inner input, referenced by the label */
   @Input() inputId: string = 'field_apsPlanSelect';
   /** Plans to choose from; when not given, the trial and active plans of the agency are loaded */

@@ -10,6 +10,7 @@ import com.peecko.one.repository.ApsPricingRepository;
 import com.peecko.one.repository.CustomerRepository;
 import com.peecko.one.repository.InvoiceItemRepository;
 import com.peecko.one.repository.InvoiceRepository;
+import com.peecko.one.service.request.ApsOrderBatchRequest;
 import com.peecko.one.service.request.InvoiceListRequest;
 import com.peecko.one.service.specs.InvoiceSpecs;
 import com.peecko.one.utils.PeriodUtils;
@@ -130,12 +131,11 @@ public class InvoiceService {
         return invoiceRepository.save(invoice);
     }
 
-    public List<ApsOrderInfo> batchInvoiceForAgency(Long agencyId, Integer period) {
-        return generateInvoices(apsOrderRepository.getByAgencyAndPeriodAndActive(agencyId, period));
-    }
-
-    public List<ApsOrderInfo> batchInvoiceForContract(String contract, Integer period) {
-        return generateInvoices(apsOrderRepository.getByContractAndPeriodAndActive(contract, period));
+    /** Creates the missing invoices of the orders of the current agency whose plan is active and included in the request. */
+    public List<ApsOrderInfo> batchInvoices(ApsOrderBatchRequest request) {
+        Long agencyId = userService.getCurrentAgencyId();
+        List<ApsOrder> orders = apsOrderRepository.getByAgencyAndPeriodAndActive(agencyId, request.period());
+        return generateInvoices(orders.stream().filter(order -> request.includes(order.getApsPlan())).toList());
     }
 
     private List<ApsOrderInfo> generateInvoices(List<ApsOrder> orders) {
