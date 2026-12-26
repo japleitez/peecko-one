@@ -30,8 +30,9 @@ import { ApsPlanSelectComponent } from '../../aps-plan/aps-plan-select/aps-plan-
 export class ApsOrderUpdateComponent implements OnInit {
   /** When given, the form is embedded in the context of this plan: it creates an order of the plan, which cannot be changed. */
   @Input() apsPlan?: IApsPlan;
+  /** Emitted with the created order, instead of navigating back, when the form is embedded. */
+  @Output() saved = new EventEmitter<IApsOrder | null>();
   /** Emitted instead of navigating back when the form is embedded. */
-  @Output() saved = new EventEmitter<void>();
   @Output() cancelled = new EventEmitter<void>();
 
   ua: ApsOrderAccess = this.getApsOrderAccess();
@@ -151,14 +152,14 @@ export class ApsOrderUpdateComponent implements OnInit {
 
   protected subscribeToSaveResponse(result: Observable<HttpResponse<IApsOrder>>): void {
     result.pipe(finalize(() => this.onSaveFinalize())).subscribe({
-      next: () => this.onSaveSuccess(),
+      next: res => this.onSaveSuccess(res.body),
       error: () => this.onSaveError(),
     });
   }
 
-  protected onSaveSuccess(): void {
+  protected onSaveSuccess(apsOrder: IApsOrder | null): void {
     if (this.apsPlan) {
-      this.saved.emit();
+      this.saved.emit(apsOrder);
     } else {
       this.previousState();
     }

@@ -1,5 +1,5 @@
 import { ApplicationRef } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
@@ -9,7 +9,7 @@ import { fontAwesomeIcons } from 'app/config/font-awesome-icons';
 import { CustomerData } from 'app/entities/customer/service/customer.data';
 import { IApsPlan } from '../aps-plan.model';
 import { ApsPlanData } from '../service/aps-plan.data';
-import { ApsPlanOrdersDialogComponent } from './aps-plan-orders-dialog.component';
+import { ApsPlanOrdersDialogComponent, HIGHLIGHT_MILLIS } from './aps-plan-orders-dialog.component';
 
 // Opens the real modal with its real template, as the plan dashboard does.
 describe('ApsPlan Orders Dialog Component', () => {
@@ -99,7 +99,70 @@ describe('ApsPlan Orders Dialog Component', () => {
     expect(modal.hasOpenModals()).toBe(false);
   });
 
+  describe('year groups', () => {
+    const click = (element: Element): void => {
+      (element as HTMLElement).click();
+      render();
+    };
+    const toggles = (): Element[] => Array.from(document.querySelectorAll('[data-cy="toggleYear"]'));
+    /** The displayed years with their visible periods. */
+    const groups = (): [string | undefined, (string | undefined)[]][] =>
+      Array.from(document.querySelectorAll('[data-cy="yearGroup"]')).map(group => [
+        group.querySelector('[data-cy="toggleYear"]')!.textContent?.trim(),
+        Array.from(group.querySelectorAll('[data-cy="orderRow"]')).map(row => cells(row)[0]),
+      ]);
+
+    beforeEach(() => flush([order(1, 202511), order(2, 202602), order(3, 202512), order(4, 202601)]));
+
+    it('should group the orders by year, the most recent first', () => {
+      expect(groups()).toEqual([
+        ['2026', ['202602', '202601']],
+        ['2025', ['202512', '202511']],
+      ]);
+    });
+
+    it('should collapse and expand each year independently', () => {
+      click(toggles()[0]);
+      expect(groups()).toEqual([
+        ['2026', []],
+        ['2025', ['202512', '202511']],
+      ]);
+      expect(toggles().map(toggle => toggle.getAttribute('aria-expanded'))).toEqual(['false', 'true']);
+
+      click(toggles()[0]);
+      expect(groups()[0]).toEqual(['2026', ['202602', '202601']]);
+    });
+
+    it('should sort the years and the periods independently', () => {
+      click(query('sortYears')!);
+      expect(groups()).toEqual([
+        ['2025', ['202512', '202511']],
+        ['2026', ['202602', '202601']],
+      ]);
+
+      click(query('sortPeriods')!);
+      expect(groups()).toEqual([
+        ['2025', ['202511', '202512']],
+        ['2026', ['202601', '202602']],
+      ]);
+
+      click(query('sortYears')!);
+      click(query('sortPeriods')!);
+      expect(groups()).toEqual([
+        ['2026', ['202602', '202601']],
+        ['2025', ['202512', '202511']],
+      ]);
+    });
+  });
+
   describe('add order', () => {
+    // not implemented by jsdom
+    const scrollIntoView = jest.fn();
+    beforeEach(() => {
+      scrollIntoView.mockReset();
+      Element.prototype.scrollIntoView = scrollIntoView;
+    });
+
     const button = (cy: string): HTMLButtonElement => query(cy) as HTMLButtonElement;
     const openForm = (): void => {
       flush([order(1, 202601)]);
@@ -135,6 +198,29 @@ describe('ApsPlan Orders Dialog Component', () => {
       expect(back).not.toHaveBeenCalled();
       expect(modal.hasOpenModals()).toBe(true);
     });
+
+    it('should expand the year of the new order, scroll to it and highlight it for a few seconds', fakeAsync(() => {
+      flush([order(1, 202601)]);
+      button('toggleYear').click();
+      button('addOrder').click();
+      render();
+      http.expectOne(r => r.url.endsWith('next-period')).flush(202602);
+      render();
+      button('entityCreateSaveButton').click();
+      http.expectOne(r => r.method === 'POST').flush({ id: 2 });
+      render();
+      flush([order(1, 202601), order(2, 202602)]);
+
+      const highlighted = (): (string | null)[] =>
+        Array.from(document.querySelectorAll('tr.table-success')).map(row => row.getAttribute('data-order-id'));
+      expect(highlighted()).toEqual(['2']);
+      expect(scrollIntoView.mock.contexts).toEqual([document.querySelector('[data-order-id="2"]')]);
+
+      tick(HIGHLIGHT_MILLIS);
+      render();
+      expect(highlighted()).toEqual([]);
+      expect(document.querySelectorAll('[data-cy="orderRow"]')).toHaveLength(2);
+    }));
 
     it('should keep the form open with a new period when saving fails', () => {
       openForm();

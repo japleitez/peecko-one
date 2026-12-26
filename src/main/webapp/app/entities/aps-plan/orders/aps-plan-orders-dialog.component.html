@@ -25,7 +25,7 @@
   </dl>
 
   @if (isAdding) {
-    <jhi-aps-order-update [apsPlan]="apsPlan" (saved)="onOrderAdded()" (cancelled)="isAdding = false"></jhi-aps-order-update>
+    <jhi-aps-order-update [apsPlan]="apsPlan" (saved)="onOrderAdded($event)" (cancelled)="isAdding = false"></jhi-aps-order-update>
   } @else {
     <jhi-alert-error></jhi-alert-error>
 
@@ -38,11 +38,30 @@
     }
 
     @if (orders && orders.length > 0) {
+      <div class="d-flex justify-content-end mb-2">
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          data-cy="sortYears"
+          [title]="yearAscending ? 'Show the most recent year first' : 'Show the oldest year first'"
+          (click)="toggleYearSort()"
+        >
+          <span>Years: {{ yearAscending ? 'oldest first' : 'most recent first' }}</span
+          >&nbsp;<fa-icon [icon]="yearAscending ? 'sort-up' : 'sort-down'"></fa-icon>
+        </button>
+      </div>
+
       <div class="table-responsive">
         <table class="table table-striped">
           <thead>
-            <tr>
-              <th scope="col">Period</th>
+            <tr jhiSort predicate="period" [(ascending)]="periodAscending" (sortChange)="groupOrders()">
+              <th scope="col" jhiSortBy="period" data-cy="sortPeriods">
+                <div class="d-flex">
+                  <span>Period</span>
+
+                  <fa-icon class="p-1" icon="sort"></fa-icon>
+                </div>
+              </th>
               <th scope="col">Order ID</th>
               <th scope="col">License</th>
               <th scope="col" class="text-end">Unit Price</th>
@@ -53,27 +72,46 @@
               <th scope="col">Invoice Sent</th>
             </tr>
           </thead>
-          <tbody>
-            @for (order of orders; track order.id) {
-              <tr data-cy="orderRow">
-                <td>{{ order.period }}</td>
-                <td>{{ order.id }}</td>
-                <td>{{ order.license }}</td>
-                <td class="text-end">{{ order.unitPrice }}</td>
-                <td class="text-end">{{ order.vatRate }}</td>
-                <td class="text-end">{{ order.numberOfUsers }}</td>
-                <td>{{ order.filename }}</td>
-                <td>{{ order.invoiceNumber }}</td>
-                <td>
-                  @if (order.invoiceSent) {
-                    {{ (sentAt(order) | formatMediumDatetime) || 'Yes' }}
-                  } @else {
-                    No
-                  }
-                </td>
+          @for (group of yearGroups; track group.year) {
+            <tbody data-cy="yearGroup">
+              <tr class="table-light">
+                <th scope="rowgroup" colspan="9">
+                  <button
+                    type="button"
+                    class="btn btn-link btn-sm p-0 fw-bold text-decoration-none"
+                    data-cy="toggleYear"
+                    [attr.aria-expanded]="isExpanded(group.year)"
+                    (click)="toggleYear(group.year)"
+                  >
+                    <fa-icon [icon]="isExpanded(group.year) ? 'chevron-down' : 'chevron-right'" [fixedWidth]="true"></fa-icon>
+                    <span>{{ group.year ?? 'No period' }}</span>
+                  </button>
+                  <span class="badge bg-secondary ms-2" title="orders">{{ group.orders.length }}</span>
+                </th>
               </tr>
-            }
-          </tbody>
+              @if (isExpanded(group.year)) {
+                @for (order of group.orders; track order.id) {
+                  <tr data-cy="orderRow" [attr.data-order-id]="order.id" [class.table-success]="order.id === highlightedOrderId">
+                    <td>{{ order.period }}</td>
+                    <td>{{ order.id }}</td>
+                    <td>{{ order.license }}</td>
+                    <td class="text-end">{{ order.unitPrice }}</td>
+                    <td class="text-end">{{ order.vatRate }}</td>
+                    <td class="text-end">{{ order.numberOfUsers }}</td>
+                    <td>{{ order.filename }}</td>
+                    <td>{{ order.invoiceNumber }}</td>
+                    <td>
+                      @if (order.invoiceSent) {
+                        {{ (sentAt(order) | formatMediumDatetime) || 'Yes' }}
+                      } @else {
+                        No
+                      }
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          }
         </table>
       </div>
     }
