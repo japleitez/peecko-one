@@ -1,6 +1,6 @@
 import { Component, Input, OnInit, ViewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Observable, tap } from 'rxjs';
+import { catchError, EMPTY, finalize, Observable } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
 import { resolveTypedSelection, selectionRequiredValidator } from 'app/shared/autocomplete/autocomplete-selection';
 import { AsyncPipe } from '@angular/common';
@@ -55,7 +55,11 @@ export class ArticleCategorySelectComponent implements OnInit {
     this.isLoading = true;
     this.articleCategoryService
       .query()
-      .pipe(tap(() => (this.isLoading = false)))
+      .pipe(
+        // the error interceptor reports the failure
+        catchError(() => EMPTY),
+        finalize(() => (this.isLoading = false)),
+      )
       .subscribe({
         next: (res: CategoryArrayResponseType) => {
           this.categories = res.body ?? [];

@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { HttpHeaders } from '@angular/common/http';
 import { ActivatedRoute, Data, ParamMap, Router, RouterModule } from '@angular/router';
-import { combineLatest, filter, Observable, switchMap, tap } from 'rxjs';
+import { catchError, combineLatest, EMPTY, filter, finalize, Observable, switchMap, tap } from 'rxjs';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
 import SharedModule from 'app/shared/shared.module';
@@ -148,7 +148,10 @@ export class CustomerComponent implements OnInit {
   protected loadFromBackendWithRouteInformations(): Observable<CustomerArrayResponseType> {
     return combineLatest([this.activatedRoute.queryParamMap, this.activatedRoute.data]).pipe(
       tap(([params, data]) => this.fillComponentAttributeFromRoute(params, data)),
-      switchMap(() => this.queryBackend(this.page, this.predicate, this.ascending)),
+      switchMap(() =>
+        // the error interceptor reports the failure; sorting must keep working afterwards
+        this.queryBackend(this.page, this.predicate, this.ascending).pipe(catchError(() => EMPTY)),
+      ),
     );
   }
 
@@ -193,7 +196,7 @@ export class CustomerComponent implements OnInit {
     if (this.state) {
       queryObject.state = this.state;
     }
-    return this.customerService.query(queryObject).pipe(tap(() => (this.isLoading = false)));
+    return this.customerService.query(queryObject).pipe(finalize(() => (this.isLoading = false)));
   }
 
   /** Returns the trimmed filter text, or null when it is too short to search. */

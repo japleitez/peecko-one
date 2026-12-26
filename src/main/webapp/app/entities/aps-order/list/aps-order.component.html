@@ -2,28 +2,70 @@
   <h2 id="page-heading" data-cy="ApsOrderHeading">
     <span>Monthly Orders</span>
   </h2>
-  <small>Enter Contract (optional) and period (mandatory) to enable batch options</small>
-  <div>
-    <small>Incoming customer code: {{ customer }}, contract: {{ contract }}, and current period: {{ currentPeriod }}</small>
-  </div>
+  <small data-cy="periodHelp">Period required to enable batch options</small>
   <div style="height: 1px; background: var(--bs-border-color); margin: 10px 0"></div>
 
   <div class="d-flex justify-content-end flex-wrap gap-2">
-    <button class="btn btn-primary jh-create-entity create-aps-order" (click)="batchOrders()" [disabled]="disabledGenerate()">
-      <span>Batch Orders</span>
-    </button>
-
-    <button class="btn btn-primary jh-create-entity create-aps-order" (click)="batchInvoice()" [disabled]="disabledGenerate()">
-      <span>Batch Invoices</span>
-    </button>
-
-    <button class="btn btn-primary jh-create-entity create-aps-order" (click)="batchEmails()" [disabled]="disabledGenerate()">
-      <span>Batch Emails</span>
-    </button>
-
     <input type="text" matInput class="form-text w-15" maxlength="30" [(ngModel)]="customer" placeholder="customer code" />
     <input type="text" matInput class="form-text w-15" maxlength="30" [(ngModel)]="contract" placeholder="contract" />
-    <input type="text" matInput class="form-text w-10" maxlength="7" [(ngModel)]="period" placeholder="period (YYYYMM)" />
+
+    <!-- the period and the batch actions that need it; an outline keeps them aligned with the other controls.
+         The tooltips are on wrappers because disabled buttons do not react to the mouse -->
+    <div
+      class="d-flex gap-2 mx-1 rounded"
+      style="outline: 2px solid var(--bs-success); outline-offset: 3px"
+      role="group"
+      aria-label="Batch options"
+      data-cy="batchGroup"
+    >
+      <input
+        type="text"
+        matInput
+        class="form-text"
+        size="14"
+        maxlength="7"
+        data-cy="periodFilter"
+        [(ngModel)]="period"
+        placeholder="period (YYYYMM)"
+      />
+      <span title="Generate Orders">
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-cy="batchOrders"
+          aria-label="Generate Orders"
+          (click)="batchOrders()"
+          [disabled]="disabledGenerate()"
+        >
+          <fa-icon icon="tasks" [fixedWidth]="true"></fa-icon>
+        </button>
+      </span>
+      <span title="Generate Invoices">
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-cy="batchInvoices"
+          aria-label="Generate Invoices"
+          (click)="batchInvoice()"
+          [disabled]="disabledGenerate()"
+        >
+          <fa-icon icon="file-invoice" [fixedWidth]="true"></fa-icon>
+        </button>
+      </span>
+      <span title="Send Emails">
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-cy="batchEmails"
+          aria-label="Send Emails"
+          (click)="batchEmails()"
+          [disabled]="disabledGenerate()"
+        >
+          <fa-icon icon="envelope" [fixedWidth]="true"></fa-icon>
+        </button>
+      </span>
+    </div>
+
     <input
       type="text"
       matInput

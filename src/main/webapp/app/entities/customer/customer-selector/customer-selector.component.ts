@@ -1,7 +1,7 @@
 import { Component, Input, OnInit, ViewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ICustomer } from '../customer.model';
-import { Observable, tap } from 'rxjs';
+import { catchError, EMPTY, finalize, Observable } from 'rxjs';
 import { CustomerService, CustomerArrayResponseType } from '../service/customer.service';
 import { map, startWith } from 'rxjs/operators';
 import { resolveTypedSelection, selectionRequiredValidator } from 'app/shared/autocomplete/autocomplete-selection';
@@ -62,7 +62,11 @@ export class CustomerSelectorComponent implements OnInit {
     this.isLoading = true;
     this.customerService
       .queryActive()
-      .pipe(tap(() => (this.isLoading = false)))
+      .pipe(
+        // the error interceptor reports the failure
+        catchError(() => EMPTY),
+        finalize(() => (this.isLoading = false)),
+      )
       .subscribe({
         next: (res: CustomerArrayResponseType) => {
           this.customers = res.body ?? [];

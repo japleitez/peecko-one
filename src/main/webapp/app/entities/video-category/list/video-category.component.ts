@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Data, ParamMap, Router, RouterModule } from '@angular/router';
-import { combineLatest, filter, Observable, switchMap, tap } from 'rxjs';
+import { catchError, combineLatest, EMPTY, filter, finalize, Observable, switchMap, tap } from 'rxjs';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
 import SharedModule from 'app/shared/shared.module';
@@ -28,8 +28,8 @@ import { NgIf } from '@angular/common';
     DurationPipe,
     FormatMediumDatetimePipe,
     FormatMediumDatePipe,
-    NgIf
-  ]
+    NgIf,
+  ],
 })
 export class VideoCategoryComponent implements OnInit {
   ua: VideoCategoryAccess = this.getVideoCategoryAccess();
@@ -84,7 +84,10 @@ export class VideoCategoryComponent implements OnInit {
   protected loadFromBackendWithRouteInformations(): Observable<VideoCategoryArrayResponseType> {
     return combineLatest([this.activatedRoute.queryParamMap, this.activatedRoute.data]).pipe(
       tap(([params, data]) => this.fillComponentAttributeFromRoute(params, data)),
-      switchMap(() => this.queryBackend(this.predicate, this.ascending)),
+      switchMap(() =>
+        // the error interceptor reports the failure; sorting must keep working afterwards
+        this.queryBackend(this.predicate, this.ascending).pipe(catchError(() => EMPTY)),
+      ),
     );
   }
 
@@ -112,7 +115,7 @@ export class VideoCategoryComponent implements OnInit {
     const queryObject: any = {
       sort: this.getSortQueryParam(predicate, ascending),
     };
-    return this.videoCategoryService.query(queryObject).pipe(tap(() => (this.isLoading = false)));
+    return this.videoCategoryService.query(queryObject).pipe(finalize(() => (this.isLoading = false)));
   }
 
   protected handleNavigation(predicate?: string, ascending?: boolean): void {
@@ -138,5 +141,4 @@ export class VideoCategoryComponent implements OnInit {
   protected getVideoCategoryAccess(): VideoCategoryAccess {
     return VIDEO_CATEGORY_ACCESS;
   }
-
 }

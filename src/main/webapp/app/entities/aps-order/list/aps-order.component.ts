@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Data, ParamMap, Router, RouterModule } from '@angular/router';
-import { combineLatest, filter, Observable, switchMap, tap } from 'rxjs';
+import { catchError, combineLatest, EMPTY, filter, finalize, Observable, switchMap, tap } from 'rxjs';
 import { AsyncPipe, NgIf } from '@angular/common';
 import { NgbInputDatepicker, NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
@@ -25,6 +25,10 @@ import { ApsOrderMembersComponent } from '../members/aps-order-members.component
 import { FaIconComponent, FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { ApsOrderData } from '../aps-order.data';
 import { ICustomer } from '../../customer/customer.model';
+import dayjs from 'dayjs/esm';
+
+/** A month of this century as YYYYMM. */
+const PERIOD_PATTERN = /^20\d{2}(0[1-9]|1[0-2])$/;
 
 @Component({
   standalone: true,
@@ -70,10 +74,9 @@ export class ApsOrderComponent implements OnInit {
   // search fields
   customer: string | null | undefined = null;
   contract: string | null | undefined = null;
-  period: string | null | undefined = null;
+  period: string | null | undefined = dayjs().format('YYYYMM');
   starts: string | null | undefined = null;
   ends: string | null | undefined = null;
-  currentPeriod: string = '';
 
   constructor(
     protected apsOrderService: ApsOrderService,
@@ -89,7 +92,6 @@ export class ApsOrderComponent implements OnInit {
   ) {
     this.contract = this.apsPlanData.getContract();
     this.customer = this.customerData.getCode();
-    this.currentPeriod = new Date().toISOString().slice(0, 7).replace('-', '');
   }
 
   trackId = (_index: number, item: IApsOrder): number => this.apsOrderService.getApsOrderIdentifier(item);
@@ -188,7 +190,10 @@ export class ApsOrderComponent implements OnInit {
   protected loadFromBackendWithRouteInformations(): Observable<EntityInfoArrayResponseType> {
     return combineLatest([this.activatedRoute.queryParamMap, this.activatedRoute.data]).pipe(
       tap(([params, data]) => this.fillComponentAttributeFromRoute(params, data)),
-      switchMap(() => this.queryBackend(this.predicate, this.ascending)),
+      switchMap(() =>
+        // the error interceptor reports the failure; sorting must keep working afterwards
+        this.queryBackend(this.predicate, this.ascending).pipe(catchError(() => EMPTY)),
+      ),
     );
   }
 
@@ -236,13 +241,13 @@ export class ApsOrderComponent implements OnInit {
     }
     this.loadAction = this.REFRESH; // reset action
     if (batchOrders) {
-      return this.apsOrderService.batchOrders(queryObject).pipe(tap(() => (this.isLoading = false)));
+      return this.apsOrderService.batchOrders(queryObject).pipe(finalize(() => (this.isLoading = false)));
     } else if (batchInvoices) {
-      return this.apsOrderService.batchInvoices(queryObject).pipe(tap(() => (this.isLoading = false)));
+      return this.apsOrderService.batchInvoices(queryObject).pipe(finalize(() => (this.isLoading = false)));
     } else if (batchEmails) {
-      return this.apsOrderService.batchEmails(queryObject).pipe(tap(() => (this.isLoading = false)));
+      return this.apsOrderService.batchEmails(queryObject).pipe(finalize(() => (this.isLoading = false)));
     } else {
-      return this.apsOrderService.queryInfo(queryObject).pipe(tap(() => (this.isLoading = false)));
+      return this.apsOrderService.queryInfo(queryObject).pipe(finalize(() => (this.isLoading = false)));
     }
   }
 
@@ -284,8 +289,9 @@ export class ApsOrderComponent implements OnInit {
     });
   }
 
+  /** The batch actions need a valid period. */
   protected disabledGenerate(): boolean {
-    return this.isLoading || this.period?.length !== 6;
+    return this.isLoading || !PERIOD_PATTERN.test(this.period ?? '');
   }
 
   private _executeLoad(): void {

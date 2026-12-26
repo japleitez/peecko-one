@@ -121,16 +121,12 @@
 @if (!isAdding) {
   <div class="modal-footer">
     <button type="button" class="btn btn-secondary" data-cy="closeOrders" (click)="close()">Close</button>
-    <button
-      type="button"
-      class="btn btn-primary"
-      data-cy="addOrder"
-      [disabled]="isLoading || !canAddOrder"
-      [title]="canAddOrder ? '' : 'Orders can only be added to active plans'"
-      (click)="isAdding = true"
-    >
-      <fa-icon icon="plus"></fa-icon>&nbsp;<span>Add Order</span>
-    </button>
+    <!-- the tooltip is on a wrapper because disabled buttons do not react to the mouse -->
+    <span [title]="canAddOrder ? '' : 'Orders can only be added to active plans'">
+      <button type="button" class="btn btn-primary" data-cy="addOrder" [disabled]="isLoading || !canAddOrder" (click)="isAdding = true">
+        <fa-icon icon="plus"></fa-icon>&nbsp;<span>Add Order</span>
+      </button>
+    </span>
     <button type="button" class="btn btn-primary" data-cy="openOrderDashboard" (click)="openOrderDashboard()">
       <fa-icon icon="eye"></fa-icon>&nbsp;<span>Order Dashboard</span>
     </button>
