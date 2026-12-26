@@ -30,6 +30,9 @@ describe('ApsOrder batch options', () => {
     fixture = TestBed.createComponent(ApsOrderComponent);
     await render();
     http.expectOne(r => r.url.endsWith('api/aps-orders/info') && r.params.get('period') === '202603').flush([]);
+    // the options of the customer and contract filters
+    http.expectOne(r => r.url.endsWith('api/customers/active')).flush([]);
+    http.expectOne(r => r.url.endsWith('api/aps-plans/trial-active')).flush([]);
     await render();
   };
 

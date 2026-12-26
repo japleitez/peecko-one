@@ -24,6 +24,9 @@ export class ApsPlanSelectComponent implements OnInit, OnChanges {
   @Input() inputId: string = 'field_apsPlanSelect';
   /** Plans to choose from; when not given, the trial and active plans of the agency are loaded */
   @Input() options?: IApsPlan[];
+  /** Styles the field as a search filter without a label, where text that is not in the list, e.g. part of a contract, is allowed */
+  @Input() filter: boolean = false;
+  @Input() placeholder: string = '';
   @Input() set disabled(value: boolean) {
     this.disableControl(value);
   }
@@ -35,8 +38,8 @@ export class ApsPlanSelectComponent implements OnInit, OnChanges {
 
   constructor(protected apsPlanService: ApsPlanService) {}
 
-  displayName(agency: IApsPlan | null): string {
-    return agency?.contract ?? '';
+  displayName(plan: IApsPlan | string | null): string {
+    return (typeof plan === 'string' ? plan : plan?.contract) ?? '';
   }
 
   onBlur(): void {
@@ -51,14 +54,21 @@ export class ApsPlanSelectComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if ('options' in changes && this.options) {
+    if (!('options' in changes)) {
+      return;
+    }
+    if (this.options) {
       this._setPlans(this.options);
+    } else if (!changes.options.firstChange) {
+      this._loadOptions();
     }
   }
 
   ngOnInit(): void {
-    this.control.addValidators(selectionRequiredValidator);
-    this.control.updateValueAndValidity({ emitEvent: false });
+    if (!this.filter) {
+      this.control.addValidators(selectionRequiredValidator);
+      this.control.updateValueAndValidity({ emitEvent: false });
+    }
     if (!this.options) {
       this._loadOptions();
     }
@@ -75,7 +85,10 @@ export class ApsPlanSelectComponent implements OnInit, OnChanges {
       )
       .subscribe({
         next: (res: AgencyArrayResponseType) => {
-          this._setPlans(res.body ?? []);
+          // plans to choose from may have been given in the meantime
+          if (!this.options) {
+            this._setPlans(res.body ?? []);
+          }
         },
       });
   }

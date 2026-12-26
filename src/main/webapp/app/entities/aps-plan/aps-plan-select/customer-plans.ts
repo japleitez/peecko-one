@@ -7,6 +7,16 @@ import { selectedOption } from 'app/shared/autocomplete/autocomplete-selection';
 import { IApsPlan } from '../aps-plan.model';
 import { ApsPlanService } from '../service/aps-plan.service';
 
+/** Loads the active plans of a customer; undefined until they are loaded. */
+export function activePlansOfCustomer(customer: ICustomer, apsPlanService: ApsPlanService): Observable<IApsPlan[] | undefined> {
+  return apsPlanService.query({ customerId: customer.id, state: 'ACTIVE', size: 1000, sort: ['contract,asc'] }).pipe(
+    map(res => res.body ?? []),
+    // the error interceptor reports the failure; the selection must keep working afterwards
+    catchError(() => EMPTY),
+    startWith(undefined),
+  );
+}
+
 /**
  * Links a plan field to a customer field: when the customer changes, the plan is cleared and the active plans of the new
  * customer are loaded; a single plan is selected automatically.
@@ -22,16 +32,12 @@ export function plansOfSelectedCustomer(
     tap(() => apsPlanControl.reset()),
     switchMap(customer =>
       customer
-        ? apsPlanService.query({ customerId: customer.id, state: 'ACTIVE', size: 1000, sort: ['contract,asc'] }).pipe(
-            map(res => res.body ?? []),
+        ? activePlansOfCustomer(customer, apsPlanService).pipe(
             tap(plans => {
-              if (plans.length === 1) {
+              if (plans?.length === 1) {
                 apsPlanControl.setValue(plans[0]);
               }
             }),
-            // the error interceptor reports the failure; the selection must keep working afterwards
-            catchError(() => EMPTY),
-            startWith(undefined),
           )
         : of(undefined),
     ),

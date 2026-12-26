@@ -6,8 +6,23 @@
   <div style="height: 1px; background: var(--bs-border-color); margin: 10px 0"></div>
 
   <div class="d-flex justify-content-end flex-wrap gap-2">
-    <input type="text" matInput class="form-text w-15" maxlength="30" [(ngModel)]="customer" placeholder="customer code" />
-    <input type="text" matInput class="form-text w-15" maxlength="30" [(ngModel)]="contract" placeholder="contract" />
+    <jhi-customer-selector
+      class="w-15 d-flex"
+      [cl]="'w-100 d-flex'"
+      data-cy="customerFilter"
+      [control]="customerControl"
+      [filter]="true"
+      placeholder="customer"
+    ></jhi-customer-selector>
+    <jhi-aps-plan-select
+      class="w-15 d-flex"
+      [cl]="'w-100 d-flex'"
+      data-cy="contractFilter"
+      [control]="apsPlanControl"
+      [options]="apsPlans"
+      [filter]="true"
+      placeholder="contract"
+    ></jhi-aps-plan-select>
 
     <!-- the period and the batch actions that need it; an outline keeps them aligned with the other controls.
          The tooltips are on wrappers because disabled buttons do not react to the mouse -->

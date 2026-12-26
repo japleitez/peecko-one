@@ -21,6 +21,9 @@ export class CustomerSelectorComponent implements OnInit {
   @Input() cl: string = 'w-20';
   /** id of the inner input, referenced by the label */
   @Input() inputId: string = 'field_customerSelect';
+  /** Styles the field as a search filter without a label, where text that is not in the list, e.g. part of a code, is allowed */
+  @Input() filter: boolean = false;
+  @Input() placeholder: string = '';
   @Input() set disabled(value: boolean) {
     this.disableControl(value);
   }
@@ -37,8 +40,8 @@ export class CustomerSelectorComponent implements OnInit {
 
   constructor(protected customerService: CustomerService) {}
 
-  displayName(cst: ICustomer | null): string {
-    return cst?.name ?? '';
+  displayName(cst: ICustomer | string | null): string {
+    return (typeof cst === 'string' ? cst : cst?.name) ?? '';
   }
 
   onBlur(): void {
@@ -50,11 +53,16 @@ export class CustomerSelectorComponent implements OnInit {
 
   resolveTypedText(): void {
     resolveTypedSelection(this.control, this.customers, customer => customer.name);
+    if (this.filter) {
+      resolveTypedSelection(this.control, this.customers, customer => customer.code);
+    }
   }
 
   ngOnInit(): void {
-    this.control.addValidators(selectionRequiredValidator);
-    this.control.updateValueAndValidity({ emitEvent: false });
+    if (!this.filter) {
+      this.control.addValidators(selectionRequiredValidator);
+      this.control.updateValueAndValidity({ emitEvent: false });
+    }
     this._loadOptions();
   }
 
@@ -77,6 +85,10 @@ export class CustomerSelectorComponent implements OnInit {
               return name ? this._filterCustomers(name) : this.customers.slice();
             }),
           );
+          if (this.filter) {
+            // the filter may start with the code of a customer
+            this.resolveTypedText();
+          }
         },
       });
   }
@@ -91,6 +103,6 @@ export class CustomerSelectorComponent implements OnInit {
 
   private _filterCustomers(name: string): ICustomer[] {
     const value = name.toLowerCase();
-    return this.customers.filter(c => c.name?.toLowerCase().includes(value));
+    return this.customers.filter(c => [c.name, this.filter ? c.code : null].some(text => text?.toLowerCase().includes(value)));
   }
 }

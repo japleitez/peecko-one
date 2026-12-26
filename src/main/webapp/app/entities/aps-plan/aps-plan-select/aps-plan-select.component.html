@@ -1,15 +1,24 @@
 <div [class]="cl">
-  <label class="form-label" [for]="inputId">Aps Plan</label>
+  @if (!filter) {
+    <label class="form-label" [for]="inputId">Aps Plan</label>
+  }
   <input
     type="text"
-    class="form-control"
+    [class]="filter ? 'form-text w-100' : 'form-control'"
+    [placeholder]="placeholder"
+    [attr.aria-label]="filter ? placeholder : null"
     [id]="inputId"
     [formControl]="control"
     [matAutocomplete]="auto"
     [class.is-invalid]="control.hasError('selectionRequired') && control.touched"
     (blur)="onBlur()"
   />
-  <mat-autocomplete #auto="matAutocomplete" [displayWith]="displayName" (closed)="resolveTypedText()">
+  <mat-autocomplete
+    #auto="matAutocomplete"
+    [class]="filter ? 'compact-options' : ''"
+    [displayWith]="displayName"
+    (closed)="resolveTypedText()"
+  >
     @for (plan of filteredPlans | async; track plan) {
       <mat-option [value]="plan">{{ plan.contract }}</mat-option>
     }

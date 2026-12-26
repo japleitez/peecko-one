@@ -1,13 +1,14 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Data, ParamMap, Router, RouterModule } from '@angular/router';
-import { catchError, combineLatest, EMPTY, filter, finalize, Observable, switchMap, tap } from 'rxjs';
+import { catchError, combineLatest, EMPTY, filter, finalize, map, Observable, of, switchMap, tap } from 'rxjs';
 import { AsyncPipe, NgIf } from '@angular/common';
 import { NgbInputDatepicker, NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
 import SharedModule from 'app/shared/shared.module';
 import { SortByDirective, SortDirective } from 'app/shared/sort';
 import { DurationPipe, FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ASC, DEFAULT_SORT_DATA, DESC, ITEM_DELETED_EVENT, SORT } from 'app/config/navigation.constants';
 import { SortService } from 'app/shared/sort/sort.service';
 import { APS_ORDER_USER_ACCESS, ApsOrderAccess, IApsOrder, IApsOrderInfo } from '../aps-order.model';
@@ -18,6 +19,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { CustomerService } from '../../customer/service/customer.service';
 import { CustomerSelectorComponent } from '../../customer/customer-selector/customer-selector.component';
+import { IApsPlan } from '../../aps-plan/aps-plan.model';
+import { ApsPlanSelectComponent } from '../../aps-plan/aps-plan-select/aps-plan-select.component';
+import { activePlansOfCustomer } from '../../aps-plan/aps-plan-select/customer-plans';
+import { ApsPlanService } from '../../aps-plan/service/aps-plan.service';
+import { selectedOption } from 'app/shared/autocomplete/autocomplete-selection';
 import { ApsPlanData } from '../../aps-plan/service/aps-plan.data';
 import { CustomerData } from '../../customer/service/customer.data';
 import { MatDialog } from '@angular/material/dialog';
@@ -49,6 +55,7 @@ const PERIOD_PATTERN = /^20\d{2}(0[1-9]|1[0-2])$/;
     ReactiveFormsModule,
     AsyncPipe,
     CustomerSelectorComponent,
+    ApsPlanSelectComponent,
     NgIf,
     NgbInputDatepicker,
     FaIconComponent,
@@ -72,15 +79,21 @@ export class ApsOrderComponent implements OnInit {
   BATCH_EMAILS: string = 'BATCH_EMAILS';
 
   // search fields
-  customer: string | null | undefined = null;
-  contract: string | null | undefined = null;
+  /** A selected customer or plan, or typed text that is searched in the customer codes or contracts. */
+  customerControl = new FormControl<ICustomer | string | null>(null);
+  apsPlanControl = new FormControl<IApsPlan | string | null>(null);
+  /** Plans of the selected customer; undefined to choose from the plans of all customers. */
+  apsPlans?: IApsPlan[];
   period: string | null | undefined = dayjs().format('YYYYMM');
   starts: string | null | undefined = null;
   ends: string | null | undefined = null;
 
+  protected destroyRef = inject(DestroyRef);
+
   constructor(
     protected apsOrderService: ApsOrderService,
     protected customerService: CustomerService,
+    protected apsPlanService: ApsPlanService,
     protected apsPlanData: ApsPlanData,
     protected customerData: CustomerData,
     protected apsOrderData: ApsOrderData,
@@ -90,13 +103,14 @@ export class ApsOrderComponent implements OnInit {
     protected modalService: NgbModal,
     public dialog: MatDialog,
   ) {
-    this.contract = this.apsPlanData.getContract();
-    this.customer = this.customerData.getCode();
+    this.apsPlanControl.setValue(this.apsPlanData.getContract() ?? null);
+    this.customerControl.setValue(this.customerData.getCode() ?? null);
   }
 
   trackId = (_index: number, item: IApsOrder): number => this.apsOrderService.getApsOrderIdentifier(item);
 
   ngOnInit(): void {
+    this.offerPlansOfSelectedCustomer();
     this.isLoading = true;
     this.refresh();
   }
@@ -139,8 +153,8 @@ export class ApsOrderComponent implements OnInit {
   }
 
   cleanSearchForm(): void {
-    this.customer = null;
-    this.contract = null;
+    this.customerControl.setValue(null);
+    this.apsPlanControl.setValue(null);
     this.period = null;
     this.starts = null;
     this.ends = null;
@@ -187,6 +201,27 @@ export class ApsOrderComponent implements OnInit {
     window.history.back();
   }
 
+  /**
+   * Offers only the plans of the selected customer. Unlike in the order form, a single plan is not selected automatically,
+   * because that would hide the orders of the other, closed plans of the customer.
+   */
+  protected offerPlansOfSelectedCustomer(): void {
+    selectedOption(this.customerControl)
+      .pipe(
+        tap(customer => {
+          const { value: apsPlan } = this.apsPlanControl;
+          if (customer && apsPlan && typeof apsPlan !== 'string' && apsPlan.customer?.id !== customer.id) {
+            this.apsPlanControl.setValue(null);
+          }
+        }),
+        switchMap(customer =>
+          customer ? activePlansOfCustomer(customer, this.apsPlanService).pipe(map(plans => plans ?? [])) : of(undefined),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(plans => (this.apsPlans = plans));
+  }
+
   protected loadFromBackendWithRouteInformations(): Observable<EntityInfoArrayResponseType> {
     return combineLatest([this.activatedRoute.queryParamMap, this.activatedRoute.data]).pipe(
       tap(([params, data]) => this.fillComponentAttributeFromRoute(params, data)),
@@ -224,11 +259,15 @@ export class ApsOrderComponent implements OnInit {
     const queryObject: any = {
       sort: this.getSortQueryParam(predicate, ascending),
     };
-    if (this.customer) {
-      queryObject.customer = this.customer;
+    const { value: customer } = this.customerControl;
+    const customerCode = typeof customer === 'string' ? customer.trim() : customer?.code;
+    if (customerCode) {
+      queryObject.customer = customerCode;
     }
-    if (this.contract) {
-      queryObject.contract = this.contract;
+    const { value: apsPlan } = this.apsPlanControl;
+    const contract = typeof apsPlan === 'string' ? apsPlan.trim() : apsPlan?.contract;
+    if (contract) {
+      queryObject.contract = contract;
     }
     if (this.period) {
       queryObject.period = this.period;
