@@ -5,8 +5,6 @@
 </div>
 
 <div class="modal-body">
-  <jhi-alert-error></jhi-alert-error>
-
   <dl class="row" data-cy="planSummary">
     <div class="col-md-4">
       <dt>Customer Name</dt>
@@ -26,59 +24,77 @@
     </div>
   </dl>
 
-  @if (isLoading) {
-    <div class="text-center"><fa-icon icon="sync" [spin]="true"></fa-icon></div>
-  }
+  @if (isAdding) {
+    <jhi-aps-order-update [apsPlan]="apsPlan" (saved)="onOrderAdded()" (cancelled)="isAdding = false"></jhi-aps-order-update>
+  } @else {
+    <jhi-alert-error></jhi-alert-error>
 
-  @if (orders?.length === 0) {
-    <div class="alert alert-warning" data-cy="noOrders">No orders found</div>
-  }
+    @if (isLoading) {
+      <div class="text-center"><fa-icon icon="sync" [spin]="true"></fa-icon></div>
+    }
 
-  @if (orders && orders.length > 0) {
-    <div class="table-responsive">
-      <table class="table table-striped">
-        <thead>
-          <tr>
-            <th scope="col">Period</th>
-            <th scope="col">Order ID</th>
-            <th scope="col">License</th>
-            <th scope="col" class="text-end">Unit Price</th>
-            <th scope="col" class="text-end">VAT Rate</th>
-            <th scope="col" class="text-end">Users</th>
-            <th scope="col">Filename</th>
-            <th scope="col">Invoice</th>
-            <th scope="col">Invoice Sent</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (order of orders; track order.id) {
-            <tr data-cy="orderRow">
-              <td>{{ order.period }}</td>
-              <td>{{ order.id }}</td>
-              <td>{{ order.license }}</td>
-              <td class="text-end">{{ order.unitPrice }}</td>
-              <td class="text-end">{{ order.vatRate }}</td>
-              <td class="text-end">{{ order.numberOfUsers }}</td>
-              <td>{{ order.filename }}</td>
-              <td>{{ order.invoiceNumber }}</td>
-              <td>
-                @if (order.invoiceSent) {
-                  {{ (sentAt(order) | formatMediumDatetime) || 'Yes' }}
-                } @else {
-                  No
-                }
-              </td>
+    @if (orders?.length === 0) {
+      <div class="alert alert-warning" data-cy="noOrders">No orders found</div>
+    }
+
+    @if (orders && orders.length > 0) {
+      <div class="table-responsive">
+        <table class="table table-striped">
+          <thead>
+            <tr>
+              <th scope="col">Period</th>
+              <th scope="col">Order ID</th>
+              <th scope="col">License</th>
+              <th scope="col" class="text-end">Unit Price</th>
+              <th scope="col" class="text-end">VAT Rate</th>
+              <th scope="col" class="text-end">Users</th>
+              <th scope="col">Filename</th>
+              <th scope="col">Invoice</th>
+              <th scope="col">Invoice Sent</th>
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            @for (order of orders; track order.id) {
+              <tr data-cy="orderRow">
+                <td>{{ order.period }}</td>
+                <td>{{ order.id }}</td>
+                <td>{{ order.license }}</td>
+                <td class="text-end">{{ order.unitPrice }}</td>
+                <td class="text-end">{{ order.vatRate }}</td>
+                <td class="text-end">{{ order.numberOfUsers }}</td>
+                <td>{{ order.filename }}</td>
+                <td>{{ order.invoiceNumber }}</td>
+                <td>
+                  @if (order.invoiceSent) {
+                    {{ (sentAt(order) | formatMediumDatetime) || 'Yes' }}
+                  } @else {
+                    No
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
   }
 </div>
 
-<div class="modal-footer">
-  <button type="button" class="btn btn-secondary" data-cy="closeOrders" (click)="close()">Close</button>
-  <button type="button" class="btn btn-primary" data-cy="openOrderDashboard" (click)="openOrderDashboard()">
-    <fa-icon icon="eye"></fa-icon>&nbsp;<span>Order Dashboard</span>
-  </button>
-</div>
+@if (!isAdding) {
+  <div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-cy="closeOrders" (click)="close()">Close</button>
+    <button
+      type="button"
+      class="btn btn-primary"
+      data-cy="addOrder"
+      [disabled]="isLoading || !canAddOrder"
+      [title]="canAddOrder ? '' : 'Orders can only be added to active plans'"
+      (click)="isAdding = true"
+    >
+      <fa-icon icon="plus"></fa-icon>&nbsp;<span>Add Order</span>
+    </button>
+    <button type="button" class="btn btn-primary" data-cy="openOrderDashboard" (click)="openOrderDashboard()">
+      <fa-icon icon="eye"></fa-icon>&nbsp;<span>Order Dashboard</span>
+    </button>
+  </div>
+}

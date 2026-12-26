@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpResponse } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
@@ -28,10 +28,16 @@ import { ApsPlanSelectComponent } from '../../aps-plan/aps-plan-select/aps-plan-
   imports: [SharedModule, FormsModule, ReactiveFormsModule, NgIf, CustomerSelectorComponent, ApsPlanSelectComponent],
 })
 export class ApsOrderUpdateComponent implements OnInit {
+  /** When given, the form is embedded in the context of this plan: it creates an order of the plan, which cannot be changed. */
+  @Input() apsPlan?: IApsPlan;
+  /** Emitted instead of navigating back when the form is embedded. */
+  @Output() saved = new EventEmitter<void>();
+  @Output() cancelled = new EventEmitter<void>();
+
   ua: ApsOrderAccess = this.getApsOrderAccess();
   isSaving: boolean = false;
   apsOrder: IApsOrder | null = null;
-  /** Customer of the existing order, which cannot be changed */
+  /** Customer of the existing order or the given plan, which cannot be changed */
   customerName: string | null = null;
 
   customerControl = new FormControl<ICustomer | string | null>(null, { validators: [Validators.required] });
@@ -55,6 +61,10 @@ export class ApsOrderUpdateComponent implements OnInit {
   compareApsPlan = (o1: IApsPlan | null, o2: IApsPlan | null): boolean => this.apsPlanService.compareApsPlan(o1, o2);
 
   ngOnInit(): void {
+    if (this.apsPlan) {
+      this.initNewOrder();
+      return;
+    }
     this.activatedRoute.data.subscribe(({ apsOrder }) => {
       this.apsOrder = apsOrder;
       if (apsOrder) {
@@ -67,6 +77,14 @@ export class ApsOrderUpdateComponent implements OnInit {
 
   previousState(): void {
     window.history.back();
+  }
+
+  cancel(): void {
+    if (this.apsPlan) {
+      this.cancelled.emit();
+    } else {
+      this.previousState();
+    }
   }
 
   save(): void {
@@ -109,6 +127,13 @@ export class ApsOrderUpdateComponent implements OnInit {
       )
       .subscribe(period => this.editForm.patchValue({ period }));
 
+    if (this.apsPlan) {
+      this.customerName = this.apsPlan.customer?.name ?? null;
+      this.customerControl.setValue(this.apsPlan.customer ?? null);
+      this.apsPlanControl().setValue(this.apsPlan);
+      return;
+    }
+
     plansOfSelectedCustomer(this.customerControl, this.apsPlanControl(), this.apsPlanService)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(plans => (this.apsPlans = plans));
@@ -132,7 +157,11 @@ export class ApsOrderUpdateComponent implements OnInit {
   }
 
   protected onSaveSuccess(): void {
-    this.previousState();
+    if (this.apsPlan) {
+      this.saved.emit();
+    } else {
+      this.previousState();
+    }
   }
 
   /** The period of a new order is outdated if another order of the plan was created in the meantime. */
