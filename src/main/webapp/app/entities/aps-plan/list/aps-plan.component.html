@@ -3,44 +3,63 @@
     <span>Subscription Plans</span>
   </h2>
 
-  <div class="d-flex justify-content-end">
-    <input id="customerCode" matInput placeholder="customer code" [(ngModel)]="customerCode" class="form-text me-2" />
+  <!-- search filters; the bottom margin keeps them clear of the results or the "no results" message -->
+  <div class="d-flex justify-content-end flex-wrap gap-2" style="margin-bottom: 0.5cm">
+    <input id="contract" matInput placeholder="contract" [(ngModel)]="contract" class="form-text" />
 
-    <input id="contract" matInput placeholder="contract" [(ngModel)]="contract" class="form-text me-2" />
+    <input [(ngModel)]="starts" type="text" matInput placeholder="start" class="form-text" ngbDatepicker #startsDp="ngbDatepicker" />
+    <button type="button" class="btn btn-secondary" (click)="startsDp.toggle()"><fa-icon icon="calendar-alt"></fa-icon></button>
 
-    <select id="state" [(ngModel)]="state" class="form-text me-2">
+    <input [(ngModel)]="ends" type="text" matInput placeholder="ends" class="form-text" ngbDatepicker #endsDp="ngbDatepicker" />
+    <button type="button" class="btn btn-secondary" (click)="endsDp.toggle()"><fa-icon icon="calendar-alt"></fa-icon></button>
+
+    <select id="state" [(ngModel)]="state" class="form-text">
       <option [ngValue]="null" style="color: #999">State</option>
       @for (planState of stateValues; track $index) {
         <option [value]="planState">{{ planState }}</option>
       }
     </select>
 
-    <input [(ngModel)]="starts" type="text" matInput placeholder="start" class="form-text me-2" ngbDatepicker #startsDp="ngbDatepicker" />
-    <button type="button" class="btn btn-secondary me-2" (click)="startsDp.toggle()"><fa-icon icon="calendar-alt"></fa-icon></button>
+    <input
+      id="customerCode"
+      data-cy="customerCodeFilter"
+      matInput
+      placeholder="customer code"
+      [(ngModel)]="customerCode"
+      [matAutocomplete]="customerAuto"
+      class="form-text"
+      size="32"
+    />
 
-    <input [(ngModel)]="ends" type="text" matInput placeholder="ends" class="form-text me-2" ngbDatepicker #endsDp="ngbDatepicker" />
-    <button type="button" class="btn btn-secondary me-2" (click)="endsDp.toggle()"><fa-icon icon="calendar-alt"></fa-icon></button>
-
-    <button class="btn btn-info me-2" (click)="load()" [disabled]="isLoading">
+    <button class="btn btn-info text-nowrap" (click)="search()" [disabled]="isLoading">
       <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
+      <span>Refresh</span>
     </button>
 
-    <button class="btn btn-info me-2" (click)="resetSearchForm()" [disabled]="isLoading">
+    <button class="btn btn-info" (click)="resetSearchForm()" [disabled]="isLoading">
       <fa-icon icon="times"></fa-icon>
     </button>
 
-    <button class="btn btn-info me-2" (click)="previousState()" type="submit"><fa-icon icon="arrow-left"></fa-icon> <span> </span></button>
+    <button class="btn btn-info" (click)="previousState()" type="submit"><fa-icon icon="arrow-left"></fa-icon> <span> </span></button>
 
     <button
       id="jh-create-entity"
       data-cy="entityCreateButton"
-      class="btn btn-primary jh-create-entity create-aps-plan me-2"
+      class="btn btn-primary jh-create-entity create-aps-plan"
       [routerLink]="['/aps-plan/new']"
     >
       <fa-icon icon="plus"></fa-icon>
       <span>New Plan</span>
     </button>
   </div>
+
+  <mat-autocomplete #customerAuto="matAutocomplete" class="compact-options">
+    @for (customer of filteredCustomers; track customer.id) {
+      <mat-option [value]="customer.code">
+        <strong>{{ customer.code }}</strong> &ndash; {{ customer.name }}
+      </mat-option>
+    }
+  </mat-autocomplete>
 
   <jhi-alert-error></jhi-alert-error>
 
@@ -66,25 +85,18 @@
             </th>
             <th scope="col" jhiSortBy="customer.id" *ngIf="ua.customer.listable">
               <div class="d-flex">
-                <span>Customer</span>
-                <fa-icon class="p-1" icon="sort"></fa-icon>
+                <span>Customer Name</span>
               </div>
             </th>
             <th scope="col" jhiSortBy="customer.id" *ngIf="ua.customer.listable">
               <div class="d-flex">
-                <span>Name</span>
+                <span>Customer Code</span>
+                <fa-icon class="p-1" icon="sort"></fa-icon>
               </div>
             </th>
             <th scope="col" jhiSortBy="contract" *ngIf="ua.contract.listable">
               <div class="d-flex">
                 <span>Contract</span>
-
-                <fa-icon class="p-1" icon="sort"></fa-icon>
-              </div>
-            </th>
-            <th scope="col" jhiSortBy="state" *ngIf="ua.state.listable">
-              <div class="d-flex">
-                <span>State</span>
 
                 <fa-icon class="p-1" icon="sort"></fa-icon>
               </div>
@@ -96,9 +108,30 @@
                 <fa-icon class="p-1" icon="sort"></fa-icon>
               </div>
             </th>
-            <th scope="col" jhiSortBy="created" *ngIf="ua.created.listable">
+            <th scope="col" jhiSortBy="state" *ngIf="ua.state.listable">
               <div class="d-flex">
-                <span>Created</span>
+                <span>State</span>
+
+                <fa-icon class="p-1" icon="sort"></fa-icon>
+              </div>
+            </th>
+            <th scope="col" jhiSortBy="pricing" *ngIf="ua.pricing.listable">
+              <div class="d-flex">
+                <span>Pricing</span>
+
+                <fa-icon class="p-1" icon="sort"></fa-icon>
+              </div>
+            </th>
+            <th scope="col" jhiSortBy="unitPrice" *ngIf="ua.unitPrice.listable">
+              <div class="d-flex">
+                <span>Unit Price</span>
+
+                <fa-icon class="p-1" icon="sort"></fa-icon>
+              </div>
+            </th>
+            <th scope="col" jhiSortBy="customer.vatRate" *ngIf="ua.customer.listable">
+              <div class="d-flex">
+                <span>VAT Rate</span>
 
                 <fa-icon class="p-1" icon="sort"></fa-icon>
               </div>
@@ -117,16 +150,9 @@
                 <fa-icon class="p-1" icon="sort"></fa-icon>
               </div>
             </th>
-            <th scope="col" jhiSortBy="pricing" *ngIf="ua.pricing.listable">
+            <th scope="col" jhiSortBy="created" *ngIf="ua.created.listable">
               <div class="d-flex">
-                <span>Pricing</span>
-
-                <fa-icon class="p-1" icon="sort"></fa-icon>
-              </div>
-            </th>
-            <th scope="col" jhiSortBy="unitPrice" *ngIf="ua.unitPrice.listable">
-              <div class="d-flex">
-                <span>Unit Price</span>
+                <span>Created</span>
 
                 <fa-icon class="p-1" icon="sort"></fa-icon>
               </div>
@@ -156,31 +182,43 @@
               </td>
               <td *ngIf="ua.customer.listable">
                 @if (apsPlan.customer) {
-                  {{ apsPlan.customer.code }}
-                }
-              </td>
-              <td *ngIf="ua.customer.listable">
-                @if (apsPlan.customer) {
                   <div>
                     <a [routerLink]="['/customer', apsPlan.customer.id, 'view']">{{ apsPlan.customer.name }}</a>
                   </div>
                 }
               </td>
-              <td *ngIf="ua.contract.listable">{{ apsPlan.contract }}</td>
+              <td *ngIf="ua.customer.listable" class="text-nowrap">
+                <span>{{ apsPlan.customer?.code }}</span>
+                <jhi-copy-button label="code" [text]="apsPlan.customer?.code" testId="copyCodeButton"></jhi-copy-button>
+              </td>
+              <td *ngIf="ua.contract.listable" class="text-nowrap">
+                <span>{{ apsPlan.contract }}</span>
+                <jhi-copy-button label="contract" [text]="apsPlan.contract" testId="copyContractButton"></jhi-copy-button>
+              </td>
+              <td *ngIf="ua.license.listable" class="text-nowrap">
+                <span>{{ apsPlan.license }}</span>
+                <jhi-copy-button label="license" [text]="apsPlan.license" testId="copyLicenseButton"></jhi-copy-button>
+              </td>
               <td *ngIf="ua.state.listable">{{ apsPlan.state }}</td>
-              <td *ngIf="ua.license.listable">{{ apsPlan.license }}</td>
-              <td *ngIf="ua.created.listable">{{ apsPlan.created | formatMediumDate }}</td>
-              <td *ngIf="ua.starts.listable">{{ apsPlan.starts | formatMediumDate }}</td>
-              <td *ngIf="ua.ends.listable">{{ apsPlan.ends | formatMediumDate }}</td>
               <td *ngIf="ua.pricing.listable">{{ apsPlan.pricing }}</td>
               <td *ngIf="ua.unitPrice.listable">{{ apsPlan.unitPrice }}</td>
+              <td *ngIf="ua.customer.listable">{{ apsPlan.customer?.vatRate }}</td>
+              <td *ngIf="ua.starts.listable">{{ apsPlan.starts | formatMediumDate }}</td>
+              <td *ngIf="ua.ends.listable">{{ apsPlan.ends | formatMediumDate }}</td>
+              <td *ngIf="ua.created.listable">{{ apsPlan.created | formatMediumDate }}</td>
               <td *ngIf="ua.notes.listable">{{ apsPlan.notes }}</td>
               <td *ngIf="ua.updated.listable">{{ apsPlan.updated | formatMediumDatetime }}</td>
               <td class="text-end">
                 <div class="btn-group">
-                  <a class="btn btn-info btn-sm" data-cy="entityContactsButton" (click)="navToApsOrder(apsPlan)" title="contacts">
+                  <button
+                    type="button"
+                    class="btn btn-info btn-sm"
+                    data-cy="entityOrdersButton"
+                    (click)="showOrders(apsPlan)"
+                    title="orders"
+                  >
                     orders
-                  </a>
+                  </button>
 
                   <a [routerLink]="['/aps-plan', apsPlan.id, 'view']" class="btn btn-info btn-sm" data-cy="entityDetailsButton">
                     <fa-icon icon="eye"></fa-icon>
@@ -199,6 +237,24 @@
           }
         </tbody>
       </table>
+    </div>
+
+    <div>
+      <div class="d-flex justify-content-center">
+        <jhi-item-count [params]="{ page: page, totalItems: totalItems, itemsPerPage: itemsPerPage }"></jhi-item-count>
+      </div>
+
+      <div class="d-flex justify-content-center">
+        <ngb-pagination
+          [collectionSize]="totalItems"
+          [page]="page"
+          [pageSize]="itemsPerPage"
+          [maxSize]="5"
+          [rotate]="true"
+          [boundaryLinks]="true"
+          (pageChange)="navigateToPage($event)"
+        ></ngb-pagination>
+      </div>
     </div>
   }
 </div>

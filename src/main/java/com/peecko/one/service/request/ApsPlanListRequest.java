@@ -1,22 +1,32 @@
 package com.peecko.one.service.request;
 
 import com.peecko.one.domain.enumeration.PlanState;
-
 import java.time.LocalDate;
 
 public class ApsPlanListRequest {
+
+    private Long customerId;
     private String customerCode;
     private String contract;
     private PlanState state;
     private LocalDate starts;
     private LocalDate ends;
 
-    public ApsPlanListRequest(String customerCode, String contract, PlanState state, LocalDate starts, LocalDate ends) {
+    public ApsPlanListRequest(Long customerId, String customerCode, String contract, PlanState state, LocalDate starts, LocalDate ends) {
+        this.customerId = customerId;
         this.customerCode = customerCode;
         this.contract = contract;
         this.state = state;
         this.starts = starts;
         this.ends = ends;
+    }
+
+    public Long getCustomerId() {
+        return customerId;
+    }
+
+    public void setCustomerId(Long customerId) {
+        this.customerId = customerId;
     }
 
     public String getCustomerCode() {
@@ -61,12 +71,23 @@ public class ApsPlanListRequest {
 
     @Override
     public String toString() {
-        return "ApsPlanListRequest{" +
-            "customerCode='" + customerCode + '\'' +
-            ", contract='" + contract + '\'' +
-            ", state=" + state +
-            ", starts=" + starts +
-            ", ends=" + ends +
-            '}';
+        return (
+            "ApsPlanListRequest{" +
+            "customerId=" +
+            customerId +
+            ", customerCode='" +
+            customerCode +
+            '\'' +
+            ", contract='" +
+            contract +
+            '\'' +
+            ", state=" +
+            state +
+            ", starts=" +
+            starts +
+            ", ends=" +
+            ends +
+            '}'
+        );
     }
 }

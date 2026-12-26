@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import dayjs from 'dayjs/esm';
 
 import { sampleWithRequiredData, sampleWithNewData } from '../aps-plan.test-samples';
 
@@ -54,6 +55,48 @@ describe('ApsPlan Form Service', () => {
             customer: expect.any(Object),
           }),
         );
+      });
+    });
+
+    describe('contract', () => {
+      it('should stay read-only and not be required for new plans', () => {
+        const formGroup = service.createApsPlanFormGroup();
+
+        expect(formGroup.controls.contract.disabled).toBe(true);
+        expect(formGroup.controls.contract.errors).toBeNull();
+      });
+
+      it('should stay read-only when an existing plan is loaded', () => {
+        const formGroup = service.createApsPlanFormGroup();
+        service.resetForm(formGroup, sampleWithRequiredData);
+
+        expect(formGroup.controls.contract.disabled).toBe(true);
+        expect(formGroup.getRawValue().contract).toEqual(sampleWithRequiredData.contract);
+      });
+    });
+
+    describe('ends', () => {
+      it('should only be required while the plan is closed', () => {
+        const { state, ends } = service.createApsPlanFormGroup().controls;
+        expect(ends.valid).toBe(true);
+
+        state.setValue('CLOSED');
+        expect(ends.hasError('required')).toBe(true);
+
+        ends.setValue(dayjs('2026-12-31'));
+        expect(ends.valid).toBe(true);
+
+        ends.setValue(null);
+        state.setValue('ACTIVE');
+        expect(ends.valid).toBe(true);
+      });
+
+      it('should be validated when a closed plan is loaded', () => {
+        const formGroup = service.createApsPlanFormGroup();
+        service.resetForm(formGroup, { ...sampleWithRequiredData, state: 'CLOSED', ends: null });
+        expect(formGroup.controls.ends.hasError('required')).toBe(true);
+
+        expect(service.createApsPlanFormGroup(sampleWithNewData).controls.ends.hasError('required')).toBe(true);
       });
     });
 

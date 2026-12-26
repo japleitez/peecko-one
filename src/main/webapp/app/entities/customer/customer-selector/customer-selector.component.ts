@@ -1,29 +1,30 @@
 import { Component, Input, OnInit, ViewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ICustomer } from '../customer.model';
-import { Observable, tap } from 'rxjs';
+import { catchError, EMPTY, finalize, Observable } from 'rxjs';
 import { CustomerService, CustomerArrayResponseType } from '../service/customer.service';
 import { map, startWith } from 'rxjs/operators';
 import { resolveTypedSelection, selectionRequiredValidator } from 'app/shared/autocomplete/autocomplete-selection';
 import { AsyncPipe, NgIf } from '@angular/common';
 import { MatAutocompleteModule, MatAutocompleteTrigger } from '@angular/material/autocomplete';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 @Component({
   selector: 'jhi-customer-selector',
   standalone: true,
-  imports: [AsyncPipe, ReactiveFormsModule, MatAutocompleteModule, MatFormFieldModule, MatInputModule],
+  imports: [AsyncPipe, ReactiveFormsModule, MatAutocompleteModule],
   templateUrl: './customer-selector.component.html',
   styleUrl: './customer-selector.component.scss',
-  // the global preserveWhitespaces option would keep the whitespace around <mat-error> inside @if as extra nodes,
-  // which stops mat-form-field from projecting the error into its error slot (NG8011)
-  preserveWhitespaces: false,
 })
 export class CustomerSelectorComponent implements OnInit {
   @Input() control: FormControl<ICustomer | string | null> = new FormControl('');
   @Input() cl: string = 'w-20';
+  @Input() label: string = 'Customer name';
+  /** id of the inner input, referenced by the label */
+  @Input() inputId: string = 'field_customerSelect';
+  /** Styles the field as a search filter without a label, where text that is not in the list, e.g. part of a code, is allowed */
+  @Input() filter: boolean = false;
+  @Input() placeholder: string = '';
   @Input() set disabled(value: boolean) {
     this.disableControl(value);
   }
@@ -40,8 +41,8 @@ export class CustomerSelectorComponent implements OnInit {
 
   constructor(protected customerService: CustomerService) {}
 
-  displayName(cst: ICustomer | null): string {
-    return cst?.name ?? '';
+  displayName(cst: ICustomer | string | null): string {
+    return (typeof cst === 'string' ? cst : cst?.name) ?? '';
   }
 
   onBlur(): void {
@@ -53,11 +54,16 @@ export class CustomerSelectorComponent implements OnInit {
 
   resolveTypedText(): void {
     resolveTypedSelection(this.control, this.customers, customer => customer.name);
+    if (this.filter) {
+      resolveTypedSelection(this.control, this.customers, customer => customer.code);
+    }
   }
 
   ngOnInit(): void {
-    this.control.addValidators(selectionRequiredValidator);
-    this.control.updateValueAndValidity({ emitEvent: false });
+    if (!this.filter) {
+      this.control.addValidators(selectionRequiredValidator);
+      this.control.updateValueAndValidity({ emitEvent: false });
+    }
     this._loadOptions();
   }
 
@@ -65,7 +71,11 @@ export class CustomerSelectorComponent implements OnInit {
     this.isLoading = true;
     this.customerService
       .queryActive()
-      .pipe(tap(() => (this.isLoading = false)))
+      .pipe(
+        // the error interceptor reports the failure
+        catchError(() => EMPTY),
+        finalize(() => (this.isLoading = false)),
+      )
       .subscribe({
         next: (res: CustomerArrayResponseType) => {
           this.customers = res.body ?? [];
@@ -76,6 +86,10 @@ export class CustomerSelectorComponent implements OnInit {
               return name ? this._filterCustomers(name) : this.customers.slice();
             }),
           );
+          if (this.filter) {
+            // the filter may start with the code of a customer
+            this.resolveTypedText();
+          }
         },
       });
   }
@@ -90,6 +104,6 @@ export class CustomerSelectorComponent implements OnInit {
 
   private _filterCustomers(name: string): ICustomer[] {
     const value = name.toLowerCase();
-    return this.customers.filter(c => c.name?.toLowerCase().includes(value));
+    return this.customers.filter(c => [c.name, this.filter ? c.code : null].some(text => text?.toLowerCase().includes(value)));
   }
 }

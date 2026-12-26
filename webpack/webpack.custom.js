@@ -1,3 +1,4 @@
+const net = require('net');
 const path = require('path');
 const webpack = require('webpack');
 const { merge } = require('webpack-merge');
@@ -35,6 +36,10 @@ module.exports = async (config, options, targetOptions) => {
   }
 
   if (targetOptions.target === 'serve' || config.watch) {
+    // BrowserSync probes for a free port right after the build, when the event loop is busy. With Node's default of
+    // 250ms per address, the probe can fail with ETIMEDOUT instead of ECONNREFUSED, and BrowserSync then exits with
+    // "AggregateError" (exit code 1)
+    net.setDefaultAutoSelectFamilyAttemptTimeout(5000);
     config.plugins.push(
       new BrowserSyncPlugin(
         {
@@ -44,6 +49,9 @@ module.exports = async (config, options, targetOptions) => {
           proxy: {
             target: `http${tls ? 's' : ''}://localhost:${targetOptions.target === 'serve' ? '4200' : '8080'}`,
             ws: true,
+            // http-proxy has no error handler on the browser socket until the upgrade completes,
+            // so a tab disconnecting mid-handshake would crash the dev server with ECONNRESET
+            proxyReqWs: [(proxyReq, req, socket) => socket.on('error', () => proxyReq.destroy())],
             proxyOptions: {
               changeOrigin: false, //pass the Host header to the backend unchanged  https://github.com/Browsersync/browser-sync/issues/430
             },

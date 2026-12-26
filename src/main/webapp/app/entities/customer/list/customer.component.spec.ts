@@ -70,6 +70,21 @@ describe('Customer Management Component', () => {
     expect(comp.customers?.[0]).toEqual(expect.objectContaining({ id: 123 }));
   });
 
+  it('should search for active customers when opened', () => {
+    comp.ngOnInit();
+
+    expect(comp.state).toBe('ACTIVE');
+    expect(service.query).toHaveBeenCalledTimes(1);
+    expect(service.query).toHaveBeenCalledWith(expect.objectContaining({ state: 'ACTIVE' }));
+  });
+
+  it('should search for all states once the filters are cleared', () => {
+    comp.resetSearchForm();
+    comp.load();
+
+    expect(service.query).toHaveBeenLastCalledWith(expect.not.objectContaining({ state: expect.anything() }));
+  });
+
   describe('trackId', () => {
     it('Should forward to customerService', () => {
       const entity = { id: 123 };
@@ -78,6 +93,32 @@ describe('Customer Management Component', () => {
       expect(service.getCustomerIdentifier).toHaveBeenCalledWith(entity);
       expect(id).toBe(entity.id);
     });
+  });
+
+  it('should search by name and code from 2 characters', () => {
+    comp.name = ' ac ';
+    comp.code = 'PK';
+
+    comp.load();
+
+    expect(comp.canSearch).toBe(true);
+    expect(service.query).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'ac', code: 'PK' }));
+  });
+
+  it.each(['name', 'code'] as const)('should not search by a 1 character %s', field => {
+    comp[field] = 'a';
+
+    comp.load();
+
+    expect(comp.canSearch).toBe(false);
+    expect(service.query).toHaveBeenLastCalledWith(expect.not.objectContaining({ [field]: expect.anything() }));
+  });
+
+  it('should allow searching with empty filters', () => {
+    comp.name = '';
+    comp.code = null;
+
+    expect(comp.canSearch).toBe(true);
   });
 
   it('should load a page', () => {

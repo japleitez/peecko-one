@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import dayjs from 'dayjs/esm';
 
 import { sampleWithRequiredData, sampleWithNewData } from '../invoice.test-samples';
 
@@ -56,6 +57,38 @@ describe('Invoice Form Service', () => {
             apsOrder: expect.any(Object),
           }),
         );
+      });
+    });
+
+    describe('defaults', () => {
+      afterEach(() => jest.useRealTimers());
+
+      it.each([
+        ['2026-01-31T10:00:00', '2026-02-14'],
+        ['2026-12-25T10:00:00', '2027-01-14'],
+      ])('should set the defaults of a new invoice created on %s', (now, dueDate) => {
+        jest.useFakeTimers().setSystemTime(new Date(now));
+
+        const value = service.createInvoiceFormGroup().getRawValue();
+
+        expect(value).toMatchObject({ vat: 0, total: 0, paid: 0, diff: 0 });
+        expect(value.issued).toBe(dayjs(now).format('YYYY-MM-DDTHH:mm'));
+        expect(value.saleDate?.format('YYYY-MM-DD')).toBe(now.substring(0, 10));
+        expect(value.dueDate?.format('YYYY-MM-DD')).toBe(dueDate);
+      });
+
+      it('should not apply the defaults to an existing invoice', () => {
+        const formGroup = service.createInvoiceFormGroup();
+        service.resetForm(formGroup, { ...sampleWithRequiredData, paid: null });
+
+        expect(formGroup.getRawValue()).toMatchObject({
+          dueDate: sampleWithRequiredData.dueDate,
+          saleDate: sampleWithRequiredData.saleDate,
+          vat: sampleWithRequiredData.vat,
+          total: sampleWithRequiredData.total,
+          paid: null,
+        });
+        expect(formGroup.getRawValue().diff ?? null).toBeNull();
       });
     });
 

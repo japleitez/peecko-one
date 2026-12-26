@@ -79,6 +79,11 @@ export class CustomerService {
       .pipe(map(res => this.convertResponseArrayFromServer(res)));
   }
 
+  /** Returns the given code if no customer uses it yet, otherwise a free numbered variant of it. */
+  getAvailableCode(code: string): Observable<string> {
+    return this.http.get(`${this.resourceUrl}/available-code`, { params: { code }, responseType: 'text' });
+  }
+
   delete(id: number): Observable<HttpResponse<{}>> {
     return this.http.delete(`${this.resourceUrl}/${id}`, { observe: 'response' });
   }

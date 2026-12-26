@@ -1,26 +1,23 @@
 import { Component, Input, OnInit, ViewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Observable, tap } from 'rxjs';
+import { catchError, EMPTY, finalize, Observable } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
 import { resolveTypedSelection, selectionRequiredValidator } from 'app/shared/autocomplete/autocomplete-selection';
 import { AsyncPipe } from '@angular/common';
 import { MatAutocompleteModule, MatAutocompleteTrigger } from '@angular/material/autocomplete';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { ArticleCategoryService, CategoryArrayResponseType } from '../service/article-category.service';
 import { IArticleCategory } from '../article-category.model';
 
 @Component({
   selector: 'jhi-article-category-select',
   standalone: true,
-  imports: [AsyncPipe, ReactiveFormsModule, MatAutocompleteModule, MatFormFieldModule, MatInputModule],
+  imports: [AsyncPipe, ReactiveFormsModule, MatAutocompleteModule],
   templateUrl: './article-category-select.component.html',
   styleUrl: './article-category-select.component.scss',
-  // the global preserveWhitespaces option would keep the whitespace around <mat-error> inside @if as extra nodes,
-  // which stops mat-form-field from projecting the error into its error slot (NG8011)
-  preserveWhitespaces: false,
 })
 export class ArticleCategorySelectComponent implements OnInit {
+  /** id of the text input, referenced by the label */
+  @Input() inputId = 'field_article_category';
   @Input() control: FormControl<IArticleCategory | string | null> = new FormControl('');
   @Input() set disabled(value: boolean) {
     this.disableControl(value);
@@ -58,7 +55,11 @@ export class ArticleCategorySelectComponent implements OnInit {
     this.isLoading = true;
     this.articleCategoryService
       .query()
-      .pipe(tap(() => (this.isLoading = false)))
+      .pipe(
+        // the error interceptor reports the failure
+        catchError(() => EMPTY),
+        finalize(() => (this.isLoading = false)),
+      )
       .subscribe({
         next: (res: CategoryArrayResponseType) => {
           this.categories = res.body ?? [];

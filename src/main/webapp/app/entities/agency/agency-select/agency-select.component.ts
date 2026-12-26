@@ -1,28 +1,25 @@
 import { Component, Input, OnInit, ViewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { IAgency } from '../agency.model';
-import { Observable, tap } from 'rxjs';
+import { catchError, EMPTY, finalize, Observable } from 'rxjs';
 import { AgencyService, AgencyArrayResponseType } from '../service/agency.service';
 import { map, startWith } from 'rxjs/operators';
 import { resolveTypedSelection, selectionRequiredValidator } from 'app/shared/autocomplete/autocomplete-selection';
 import { AsyncPipe } from '@angular/common';
 import { MatAutocompleteModule, MatAutocompleteTrigger } from '@angular/material/autocomplete';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 
 @Component({
   selector: 'jhi-agency-select',
   standalone: true,
-  imports: [AsyncPipe, ReactiveFormsModule, MatAutocompleteModule, MatFormFieldModule, MatInputModule],
+  imports: [AsyncPipe, ReactiveFormsModule, MatAutocompleteModule],
   templateUrl: './agency-select.component.html',
   styleUrl: './agency-select.component.scss',
-  // the global preserveWhitespaces option would keep the whitespace around <mat-error> inside @if as extra nodes,
-  // which stops mat-form-field from projecting the error into its error slot (NG8011)
-  preserveWhitespaces: false,
 })
 export class AgencySelectComponent implements OnInit {
   @Input() control: FormControl<IAgency | string | null> = new FormControl('');
   @Input() cl: string = 'w-20';
+  /** id of the inner input, referenced by the label */
+  @Input() inputId: string = 'field_agencySelect';
   @Input() set disabled(value: boolean) {
     this.disableControl(value);
   }
@@ -59,7 +56,11 @@ export class AgencySelectComponent implements OnInit {
     this.isLoading = true;
     this.agencyService
       .query()
-      .pipe(tap(() => (this.isLoading = false)))
+      .pipe(
+        // the error interceptor reports the failure
+        catchError(() => EMPTY),
+        finalize(() => (this.isLoading = false)),
+      )
       .subscribe({
         next: (res: AgencyArrayResponseType) => {
           this.agencies = res.body ?? [];

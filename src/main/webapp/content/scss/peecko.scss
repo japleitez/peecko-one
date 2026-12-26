@@ -18,9 +18,37 @@
 
 /* == to highlight cells in tables that can be copy to the clipboard ==*/
 td span {
-  color: olivedrab!important;
+  color: $graphite-gain !important;
 }
 
 td:hover span {
-  color: #dc3545!important;
+  color: $graphite-loss !important;
+}
+
+/* == titles and section headings of the create/edit forms ==*/
+form[name='editForm'] {
+  h2 {
+    color: $graphite-text;
+  }
+
+  legend {
+    color: $graphite-accent;
+  }
+}
+
+/* == space between the Refresh/Search buttons and the alerts of the dashboards (toasts keep their fixed position) ==*/
+$dashboard-alert-spacing: 0.5cm;
+
+#no-result {
+  margin-top: $dashboard-alert-spacing;
+}
+
+#page-heading,
+.dashboard-heading {
+  ~ jhi-alert,
+  ~ jhi-alert-error {
+    .alerts > div:not(.jhi-toast) .alert {
+      margin-top: $dashboard-alert-spacing;
+    }
+  }
 }

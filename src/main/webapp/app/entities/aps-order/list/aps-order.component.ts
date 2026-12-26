@@ -1,23 +1,30 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Data, ParamMap, Router, RouterModule } from '@angular/router';
-import { combineLatest, filter, Observable, switchMap, tap } from 'rxjs';
+import { catchError, combineLatest, EMPTY, filter, finalize, Observable, switchMap, tap } from 'rxjs';
 import { AsyncPipe, NgIf } from '@angular/common';
 import { NgbInputDatepicker, NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
 import SharedModule from 'app/shared/shared.module';
 import { SortByDirective, SortDirective } from 'app/shared/sort';
 import { DurationPipe, FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ASC, DEFAULT_SORT_DATA, DESC, ITEM_DELETED_EVENT, SORT } from 'app/config/navigation.constants';
 import { SortService } from 'app/shared/sort/sort.service';
 import { APS_ORDER_USER_ACCESS, ApsOrderAccess, IApsOrder, IApsOrderInfo } from '../aps-order.model';
 import { ApsOrderService, EntityInfoArrayResponseType } from '../service/aps-order.service';
+import { ApsOrderBatchAction } from '../batch/aps-order-batch.model';
+import { ApsOrderBatchDialogComponent } from '../batch/aps-order-batch-dialog.component';
 import { ApsOrderDeleteDialogComponent } from '../delete/aps-order-delete-dialog.component';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { CustomerService } from '../../customer/service/customer.service';
 import { CustomerSelectorComponent } from '../../customer/customer-selector/customer-selector.component';
+import { IApsPlan } from '../../aps-plan/aps-plan.model';
+import { ApsPlanSelectComponent } from '../../aps-plan/aps-plan-select/aps-plan-select.component';
+import { plansOfOptionalCustomer } from '../../aps-plan/aps-plan-select/customer-plans';
+import { ApsPlanService } from '../../aps-plan/service/aps-plan.service';
 import { ApsPlanData } from '../../aps-plan/service/aps-plan.data';
 import { CustomerData } from '../../customer/service/customer.data';
 import { MatDialog } from '@angular/material/dialog';
@@ -25,6 +32,7 @@ import { ApsOrderMembersComponent } from '../members/aps-order-members.component
 import { FaIconComponent, FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { ApsOrderData } from '../aps-order.data';
 import { ICustomer } from '../../customer/customer.model';
+import dayjs from 'dayjs/esm';
 
 @Component({
   standalone: true,
@@ -45,6 +53,7 @@ import { ICustomer } from '../../customer/customer.model';
     ReactiveFormsModule,
     AsyncPipe,
     CustomerSelectorComponent,
+    ApsPlanSelectComponent,
     NgIf,
     NgbInputDatepicker,
     FaIconComponent,
@@ -61,23 +70,20 @@ export class ApsOrderComponent implements OnInit {
   predicate: string = 'id';
   ascending: boolean = true;
 
-  loadAction: string = '';
-  REFRESH: string = 'REFRESH';
-  BATCH_ORDERS: string = 'BATCH_ORDERS';
-  BATCH_INVOICES: string = 'BATCH_INVOICES';
-  BATCH_EMAILS: string = 'BATCH_EMAILS';
-
   // search fields
-  customer: string | null | undefined = null;
-  contract: string | null | undefined = null;
-  period: string | null | undefined = null;
-  starts: string | null | undefined = null;
-  ends: string | null | undefined = null;
-  currentPeriod: string = '';
+  /** A selected customer or plan, or typed text that is searched in the customer codes or contracts. */
+  customerControl = new FormControl<ICustomer | string | null>(null);
+  apsPlanControl = new FormControl<IApsPlan | string | null>(null);
+  /** Plans of the selected customer; undefined to choose from the plans of all customers. */
+  apsPlans?: IApsPlan[];
+  period: string | null | undefined = dayjs().format('YYYYMM');
+
+  protected destroyRef = inject(DestroyRef);
 
   constructor(
     protected apsOrderService: ApsOrderService,
     protected customerService: CustomerService,
+    protected apsPlanService: ApsPlanService,
     protected apsPlanData: ApsPlanData,
     protected customerData: CustomerData,
     protected apsOrderData: ApsOrderData,
@@ -87,22 +93,18 @@ export class ApsOrderComponent implements OnInit {
     protected modalService: NgbModal,
     public dialog: MatDialog,
   ) {
-    this.contract = this.apsPlanData.getContract();
-    this.customer = this.customerData.getCode();
-    this.currentPeriod = new Date().toISOString().slice(0, 7).replace('-', '');
+    this.apsPlanControl.setValue(this.apsPlanData.getContract() ?? null);
+    this.customerControl.setValue(this.customerData.getCode() ?? null);
   }
 
   trackId = (_index: number, item: IApsOrder): number => this.apsOrderService.getApsOrderIdentifier(item);
 
   ngOnInit(): void {
+    plansOfOptionalCustomer(this.customerControl, this.apsPlanControl, this.apsPlanService)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(plans => (this.apsPlans = plans));
     this.isLoading = true;
     this.refresh();
-  }
-
-  onStartChange(value: any): void {
-    if (value) {
-      this.period = '';
-    }
   }
 
   /*
@@ -132,31 +134,21 @@ export class ApsOrderComponent implements OnInit {
   }
 
   refresh(): void {
-    this.loadAction = this.REFRESH;
     this._executeLoad();
   }
 
   cleanSearchForm(): void {
-    this.customer = null;
-    this.contract = null;
+    this.customerControl.setValue(null);
+    this.apsPlanControl.setValue(null);
     this.period = null;
-    this.starts = null;
-    this.ends = null;
   }
 
-  batchOrders(): void {
-    this.loadAction = this.BATCH_ORDERS;
-    this._executeLoad();
-  }
-
-  batchInvoice(): void {
-    this.loadAction = this.BATCH_INVOICES;
-    this._executeLoad();
-  }
-
-  batchEmails(): void {
-    this.loadAction = this.BATCH_EMAILS;
-    this._executeLoad();
+  /** Asks for the parameters of a batch action, which are independent of the filters, and lists the resulting orders. */
+  openBatchDialog(action: ApsOrderBatchAction): void {
+    const modalRef = this.modalService.open(ApsOrderBatchDialogComponent, { size: 'lg', backdrop: 'static' });
+    modalRef.componentInstance.action = action;
+    // unsubscribe not needed because closed completes on modal close
+    modalRef.closed.subscribe((orders: IApsOrderInfo[]) => (this.apsOrders = this.refineData(orders)));
   }
 
   navigateToWithComponentValues(): void {
@@ -188,7 +180,10 @@ export class ApsOrderComponent implements OnInit {
   protected loadFromBackendWithRouteInformations(): Observable<EntityInfoArrayResponseType> {
     return combineLatest([this.activatedRoute.queryParamMap, this.activatedRoute.data]).pipe(
       tap(([params, data]) => this.fillComponentAttributeFromRoute(params, data)),
-      switchMap(() => this.queryBackend(this.predicate, this.ascending)),
+      switchMap(() =>
+        // the error interceptor reports the failure; sorting must keep working afterwards
+        this.queryBackend(this.predicate, this.ascending).pipe(catchError(() => EMPTY)),
+      ),
     );
   }
 
@@ -213,37 +208,23 @@ export class ApsOrderComponent implements OnInit {
 
   protected queryBackend(predicate?: string, ascending?: boolean): Observable<EntityInfoArrayResponseType> {
     this.isLoading = true;
-    const batchOrders: boolean = this.loadAction === this.BATCH_ORDERS;
-    const batchInvoices: boolean = this.loadAction === this.BATCH_INVOICES;
-    const batchEmails: boolean = this.loadAction === this.BATCH_EMAILS;
     const queryObject: any = {
       sort: this.getSortQueryParam(predicate, ascending),
     };
-    if (this.customer) {
-      queryObject.customer = this.customer;
+    const { value: customer } = this.customerControl;
+    const customerCode = typeof customer === 'string' ? customer.trim() : customer?.code;
+    if (customerCode) {
+      queryObject.customer = customerCode;
     }
-    if (this.contract) {
-      queryObject.contract = this.contract;
+    const { value: apsPlan } = this.apsPlanControl;
+    const contract = typeof apsPlan === 'string' ? apsPlan.trim() : apsPlan?.contract;
+    if (contract) {
+      queryObject.contract = contract;
     }
     if (this.period) {
       queryObject.period = this.period;
     }
-    if (this.starts) {
-      queryObject.starts = this.starts;
-    }
-    if (this.ends) {
-      queryObject.ends = this.ends;
-    }
-    this.loadAction = this.REFRESH; // reset action
-    if (batchOrders) {
-      return this.apsOrderService.batchOrders(queryObject).pipe(tap(() => (this.isLoading = false)));
-    } else if (batchInvoices) {
-      return this.apsOrderService.batchInvoices(queryObject).pipe(tap(() => (this.isLoading = false)));
-    } else if (batchEmails) {
-      return this.apsOrderService.batchEmails(queryObject).pipe(tap(() => (this.isLoading = false)));
-    } else {
-      return this.apsOrderService.queryInfo(queryObject).pipe(tap(() => (this.isLoading = false)));
-    }
+    return this.apsOrderService.queryInfo(queryObject).pipe(finalize(() => (this.isLoading = false)));
   }
 
   protected handleNavigation(predicate?: string, ascending?: boolean): void {
@@ -282,10 +263,6 @@ export class ApsOrderComponent implements OnInit {
         o.filename = result.filename;
       }
     });
-  }
-
-  protected disabledGenerate(): boolean {
-    return this.isLoading || this.period?.length !== 6;
   }
 
   private _executeLoad(): void {

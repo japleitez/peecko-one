@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { HttpHeaders } from '@angular/common/http';
 import { ActivatedRoute, Data, ParamMap, Router, RouterModule } from '@angular/router';
-import { combineLatest, filter, Observable, switchMap, tap } from 'rxjs';
+import { catchError, combineLatest, EMPTY, filter, finalize, Observable, switchMap, tap } from 'rxjs';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
 import SharedModule from 'app/shared/shared.module';
@@ -31,8 +31,8 @@ import { NgIf } from '@angular/common';
     FormatMediumDatetimePipe,
     FormatMediumDatePipe,
     ItemCountComponent,
-    NgIf
-  ]
+    NgIf,
+  ],
 })
 export class ApsUserComponent implements OnInit {
   ua: ApsUserAccess = this.getApsUserAccess();
@@ -94,7 +94,10 @@ export class ApsUserComponent implements OnInit {
   protected loadFromBackendWithRouteInformations(): Observable<EntityArrayResponseType> {
     return combineLatest([this.activatedRoute.queryParamMap, this.activatedRoute.data]).pipe(
       tap(([params, data]) => this.fillComponentAttributeFromRoute(params, data)),
-      switchMap(() => this.queryBackend(this.page, this.predicate, this.ascending)),
+      switchMap(() =>
+        // the error interceptor reports the failure; sorting must keep working afterwards
+        this.queryBackend(this.page, this.predicate, this.ascending).pipe(catchError(() => EMPTY)),
+      ),
     );
   }
 
@@ -128,7 +131,7 @@ export class ApsUserComponent implements OnInit {
       size: this.itemsPerPage,
       sort: this.getSortQueryParam(predicate, ascending),
     };
-    return this.apsUserService.query(queryObject).pipe(tap(() => (this.isLoading = false)));
+    return this.apsUserService.query(queryObject).pipe(finalize(() => (this.isLoading = false)));
   }
 
   protected handleNavigation(page = this.page, predicate?: string, ascending?: boolean): void {
@@ -156,5 +159,4 @@ export class ApsUserComponent implements OnInit {
   protected getApsUserAccess(): ApsUserAccess {
     return APS_USER_ACCESS;
   }
-
 }

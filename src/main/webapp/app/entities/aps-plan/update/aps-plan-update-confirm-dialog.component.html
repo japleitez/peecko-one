@@ -1,0 +1,21 @@
+@if (apsPlan) {
+  <div class="modal-header">
+    <h4 class="modal-title" data-cy="apsPlanUpdateDialogHeading">Confirm update operation</h4>
+
+    <button type="button" class="btn-close" aria-label="Close" (click)="cancel()"></button>
+  </div>
+
+  <div class="modal-body">
+    <p id="jhi-update-apsPlan-heading">Are you sure you want to update Aps Plan {{ apsPlan.contract }}?</p>
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-cy="entityCancelUpdateButton" (click)="cancel()">
+      <fa-icon icon="ban"></fa-icon>&nbsp;<span>Cancel</span>
+    </button>
+
+    <button type="button" id="jhi-confirm-update-apsPlan" data-cy="entityConfirmUpdateButton" class="btn btn-primary" (click)="confirm()">
+      <fa-icon icon="save"></fa-icon>&nbsp;<span>Update</span>
+    </button>
+  </div>
+}

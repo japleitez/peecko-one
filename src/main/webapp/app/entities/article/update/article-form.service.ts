@@ -117,7 +117,7 @@ export class ArticleFormService {
       created: currentTime,
       updated: currentTime,
       released: currentTime,
-      archived: currentTime,
+      archived: null,
     };
   }
 
@@ -127,7 +127,7 @@ export class ArticleFormService {
       created: dayjs(rawArticle.created, DATE_TIME_FORMAT),
       updated: dayjs(rawArticle.updated, DATE_TIME_FORMAT),
       released: dayjs(rawArticle.released, DATE_TIME_FORMAT),
-      archived: dayjs(rawArticle.archived, DATE_TIME_FORMAT),
+      archived: rawArticle.archived ? dayjs(rawArticle.archived, DATE_TIME_FORMAT) : null,
     };
   }
 

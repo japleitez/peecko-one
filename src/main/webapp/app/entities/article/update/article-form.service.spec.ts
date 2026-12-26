@@ -88,6 +88,13 @@ describe('Article Form Service', () => {
         expect(article).toMatchObject({});
       });
 
+      it('should leave archived empty for a new Article', () => {
+        const formGroup = service.createArticleFormGroup();
+
+        expect(formGroup.controls.archived.value).toBeFalsy();
+        expect(service.getArticle(formGroup).archived).toBeNull();
+      });
+
       it('should return IArticle', () => {
         const formGroup = service.createArticleFormGroup(sampleWithRequiredData);
 

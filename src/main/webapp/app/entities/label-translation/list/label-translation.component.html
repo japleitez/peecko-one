@@ -2,13 +2,13 @@
   <h2 id="page-heading" data-cy="LabelTranslationHeading">
     <span>Label Translations</span>
 
-    <div class="d-flex justify-content-end">
+    <div class="d-flex justify-content-end flex-wrap gap-2">
       <input
         type="text"
         id="field_codeFilter"
         data-cy="codeFilter"
         name="codeFilter"
-        class="form-control form-control-sm w-auto me-2"
+        class="form-control form-control-sm w-auto"
         placeholder="Code contains"
         aria-label="Filter by code"
         [(ngModel)]="filterCode"
@@ -19,7 +19,7 @@
         id="field_langFilter"
         data-cy="langFilter"
         name="langFilter"
-        class="form-select form-select-sm w-auto me-2"
+        class="form-select form-select-sm w-auto"
         aria-label="Filter by language"
         [(ngModel)]="filterLang"
         (ngModelChange)="onFilterChange()"
@@ -35,18 +35,18 @@
         id="field_textFilter"
         data-cy="textFilter"
         name="textFilter"
-        class="form-control form-control-sm w-auto me-2"
+        class="form-control form-control-sm w-auto"
         placeholder="Text contains"
         aria-label="Filter by text"
         [(ngModel)]="filterText"
         (change)="onFilterChange()"
       />
 
-      <button class="btn btn-info me-2" (click)="clearFilters()" [disabled]="isLoading || !hasFilters()" title="Clear filters">
+      <button class="btn btn-info" (click)="clearFilters()" [disabled]="isLoading || !hasFilters()" title="Clear filters">
         <fa-icon icon="times"></fa-icon>
       </button>
 
-      <button class="btn btn-info me-2" (click)="load()" [disabled]="isLoading">
+      <button class="btn btn-info" (click)="load()" [disabled]="isLoading">
         <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
         <span>Refresh</span>
       </button>

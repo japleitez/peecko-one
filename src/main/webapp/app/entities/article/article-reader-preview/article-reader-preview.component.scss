@@ -1,0 +1,222 @@
+// Colours, sizes and spacing follow the reader screen of WellnessReader.html.
+.article-reader {
+  --bg: #fff;
+  --fg: rgba(0, 0, 0, 0.9);
+  --muted: #707579;
+  --accent: #3390ec;
+  --chrome: #fff;
+  --panel: #f4f4f5;
+  --rule: rgba(0, 0, 0, 0.08);
+
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 402px;
+  height: 65vh;
+  min-height: 420px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 28px;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Helvetica Neue', Helvetica, system-ui, sans-serif;
+
+  &--sepia {
+    --bg: #f5eddf;
+    --fg: #241f18;
+    --muted: #8a7c66;
+    --accent: #2f7fc4;
+    --chrome: #f0e6d5;
+    --panel: #faf3e7;
+    --rule: rgba(60, 45, 20, 0.12);
+  }
+
+  &--dark {
+    --bg: #17212b;
+    --fg: #e9edf1;
+    --muted: #7f95a8;
+    --accent: #6ab3f3;
+    --chrome: #17212b;
+    --panel: #232e3c;
+    --rule: rgba(255, 255, 255, 0.1);
+  }
+
+  &__bar {
+    flex: none;
+    height: 44px;
+    padding: 0 20px;
+    border-bottom: 2px solid var(--rule);
+    background: var(--chrome);
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 42px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__scroll {
+    flex: 1;
+    overflow: auto;
+  }
+
+  &__hero {
+    height: 220px;
+    background: linear-gradient(155deg, #4f85b8, #234f78);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &__page {
+    padding: 22px 22px 40px;
+  }
+
+  &__category {
+    margin-bottom: 14px;
+    color: var(--accent);
+    font:
+      9.5px/1.5 'IBM Plex Mono',
+      monospace;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+
+  &__title,
+  &__body {
+    font-family: Newsreader, Georgia, serif;
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+  }
+
+  &__title {
+    margin-bottom: 14px;
+    font-size: 29.5px;
+    font-weight: 500;
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+  }
+
+  &__meta {
+    display: flex;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  &__rule,
+  &__body hr {
+    margin: 18px 0;
+    border: 0;
+    border-top: 1px solid var(--rule);
+    opacity: 1;
+  }
+
+  &__body {
+    font-size: 18.5px;
+    line-height: 1.66;
+
+    p,
+    ul,
+    ol,
+    dl,
+    pre,
+    table,
+    figure,
+    blockquote {
+      margin: 0 0 14px;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      margin: 24px 0 10px;
+      font-size: 1.1em;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    h1 {
+      font-size: 1.4em;
+    }
+
+    h2 {
+      font-size: 1.25em;
+    }
+
+    a {
+      color: var(--accent);
+    }
+
+    img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 12px;
+    }
+
+    blockquote {
+      padding-left: 14px;
+      border-left: 3px solid var(--accent);
+      font-style: italic;
+    }
+
+    figcaption,
+    caption {
+      color: var(--muted);
+      font-size: 0.75em;
+    }
+
+    pre,
+    code {
+      background: var(--panel);
+      color: inherit;
+      font-size: 0.8em;
+    }
+
+    pre {
+      padding: 12px;
+      border-radius: 10px;
+      overflow: auto;
+
+      code {
+        font-size: 1em;
+      }
+    }
+
+    table {
+      display: block;
+      overflow: auto;
+      font-size: 0.85em;
+    }
+
+    th,
+    td {
+      padding: 6px 10px;
+      border: 1px solid var(--rule);
+    }
+  }
+
+  &__footer {
+    flex: none;
+    padding: 10px 16px 16px;
+    border-top: 1px solid var(--rule);
+    background: var(--chrome);
+  }
+
+  &__listen {
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 14px;
+    text-align: center;
+  }
+}

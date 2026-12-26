@@ -95,6 +95,7 @@ public class ContactResource {
             throw new BadRequestAlertException("Entity not found", ENTITY_NAME, "idnotfound");
         }
     }
+
     /**
      * {@code PATCH  /contacts/:id} : Partial updates given fields of an existing contact, field will ignore if it is null
      *
@@ -123,11 +124,19 @@ public class ContactResource {
     /**
      * {@code GET  /contacts} : get all the contacts.
      *
+     * @param customerId only return the contacts of this customer; takes precedence over customerCode.
+     * @param customerCode only return the contacts of customers with this code.
      * @return the {@link ResponseEntity} with status {@code 200 (OK)} and the list of contacts in body.
      */
     @GetMapping("")
-    public List<Contact> getAllContacts(@RequestParam(required = false) String customerCode) {
+    public List<Contact> getAllContacts(
+        @RequestParam(required = false) Long customerId,
+        @RequestParam(required = false) String customerCode
+    ) {
         log.debug("REST request to get all Contacts");
+        if (customerId != null) {
+            return contactService.getContactsByCustomer(customerId);
+        }
         return contactService.getContactsByCode(customerCode);
     }
 
@@ -159,5 +168,4 @@ public class ContactResource {
             .headers(HeaderUtil.createEntityDeletionAlert(applicationName, false, ENTITY_NAME, id.toString()))
             .build();
     }
-
 }

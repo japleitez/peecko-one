@@ -1,4 +1,6 @@
 import { AbstractControl, FormControl, ValidationErrors } from '@angular/forms';
+import { Observable } from 'rxjs';
+import { distinctUntilChanged, map } from 'rxjs/operators';
 
 /**
  * Autocomplete controls hold the selected option object, but the user can also type free text, which leaves a plain string
@@ -7,6 +9,14 @@ import { AbstractControl, FormControl, ValidationErrors } from '@angular/forms';
 export function selectionRequiredValidator(control: AbstractControl): ValidationErrors | null {
   const value = control.value;
   return typeof value === 'string' && value.trim() !== '' ? { selectionRequired: true } : null;
+}
+
+/** Emits when another option is selected, or null when the selection is lost (e.g. the user edits the text). */
+export function selectedOption<T extends { id: number }>(control: FormControl<T | string | null>): Observable<T | null> {
+  return control.valueChanges.pipe(
+    map(value => (typeof value === 'string' ? null : value)),
+    distinctUntilChanged((a, b) => a?.id === b?.id),
+  );
 }
 
 /**

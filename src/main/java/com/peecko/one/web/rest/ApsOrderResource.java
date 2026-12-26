@@ -8,7 +8,9 @@ import com.peecko.one.repository.ContactRepository;
 import com.peecko.one.repository.CustomerRepository;
 import com.peecko.one.repository.InvoiceRepository;
 import com.peecko.one.service.*;
+import com.peecko.one.service.request.ApsOrderBatchRequest;
 import com.peecko.one.service.request.ApsOrderListRequest;
+import com.peecko.one.utils.PeriodUtils;
 import com.peecko.one.web.rest.errors.BadRequestAlertException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -26,7 +28,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import tech.jhipster.web.util.HeaderUtil;
@@ -52,7 +53,6 @@ public class ApsOrderResource {
     private final UserService userService;
     private final InvoiceService invoiceService;
     private final InvoicePdfService invoicePdfService;
-    private final InvoiceEmailService invoiceEmailService;
     private final ApsOrderService apsOrderService;
     private final ApsMembershipService apsMembershipService;
     private final AgencyRepository agencyRepository;
@@ -61,7 +61,6 @@ public class ApsOrderResource {
         UserService userService,
         InvoiceService invoiceService,
         InvoicePdfService invoicePdfService,
-        InvoiceEmailService invoiceEmailService,
         ApsOrderService apsOrderService,
         ApsMembershipService apsMembershipService,
         InvoiceRepository invoiceRepository,
@@ -72,7 +71,6 @@ public class ApsOrderResource {
         this.userService = userService;
         this.invoiceService = invoiceService;
         this.invoicePdfService = invoicePdfService;
-        this.invoiceEmailService = invoiceEmailService;
         this.apsOrderService = apsOrderService;
         this.apsMembershipService = apsMembershipService;
         this.invoiceRepository = invoiceRepository;
@@ -173,35 +171,71 @@ public class ApsOrderResource {
         @RequestParam(required = false) String contract,
         @RequestParam(required = false) Integer period,
         @RequestParam(required = false) Integer starts,
-        @RequestParam(required = false) Integer ends
+        @RequestParam(required = false) Integer ends,
+        @RequestParam(required = false) Long apsPlanId,
+        @RequestParam(required = false, defaultValue = "false") boolean notInvoiced
     ) {
         log.info("REST request to get ApsOrders------------------");
-        ApsOrderListRequest request = new ApsOrderListRequest(customer, contract, period, starts, ends);
+        ApsOrderListRequest request = new ApsOrderListRequest(customer, contract, period, starts, ends, apsPlanId, notInvoiced);
         return apsOrderService.findAll(request).stream().map(ApsOrder::toApsOrderInfo).toList();
     }
 
+    /**
+     * {@code GET  /aps-orders/batch/orders} : create the missing orders of a period.
+     *
+     * @param period the period (YYYYMM).
+     * @param customerId the customer whose plans are ordered, all customers of the agency by default.
+     * @param contract the contract of the plan that is ordered, all plans by default.
+     * @return the new and existing orders, or status {@code 400 (Bad Request)} if the period is not valid.
+     */
     @GetMapping("/batch/orders")
-    public List<ApsOrderInfo> batchOrders(@RequestParam Integer period, @RequestParam(required = false) String contract) {
-        log.info("REST request to generate ApsOrders in batch");
-        return apsOrderService.batchOrders(period, contract);
+    public List<ApsOrderInfo> batchOrders(
+        @RequestParam Integer period,
+        @RequestParam(required = false) Long customerId,
+        @RequestParam(required = false) String contract
+    ) {
+        ApsOrderBatchRequest request = new ApsOrderBatchRequest(period, customerId, contract);
+        log.info("REST request to generate ApsOrders in batch : {}", request);
+        validatePeriod(period);
+        return apsOrderService.batchOrders(request);
     }
 
+    /**
+     * {@code GET  /aps-orders/batch/invoices} : create the missing invoices of a period.
+     *
+     * @param period the period (YYYYMM).
+     * @param customerId the customer whose orders are invoiced, all customers of the agency by default.
+     * @param contract the contract of the plan whose orders are invoiced, all plans by default.
+     * @return the invoiced orders, or status {@code 400 (Bad Request)} if the period is not valid.
+     */
     @GetMapping("/batch/invoices")
-    public List<ApsOrderInfo> batchInvoices(@RequestParam Integer period, @RequestParam(required = false) String contract) {
-        if (StringUtils.hasText(contract)) {
-            log.info("REST request to generate Invoices for contract {} and period: {}", contract, period);
-            return invoiceService.batchInvoiceForContract(contract, period);
-        } else {
-            Long agencyId = userService.getCurrentAgencyId();
-            log.info("REST request to generate Invoices for agencyId {} and period: {}", agencyId, period);
-            return invoiceService.batchInvoiceForAgency(agencyId, period);
+    public List<ApsOrderInfo> batchInvoices(
+        @RequestParam Integer period,
+        @RequestParam(required = false) Long customerId,
+        @RequestParam(required = false) String contract
+    ) {
+        ApsOrderBatchRequest request = new ApsOrderBatchRequest(period, customerId, contract);
+        log.info("REST request to generate Invoices in batch : {}", request);
+        validatePeriod(period);
+        return invoiceService.batchInvoices(request);
+    }
+
+    private void validatePeriod(Integer period) {
+        if (!PeriodUtils.isValid(period)) {
+            throw new BadRequestAlertException("The period must be a valid month (YYYYMM)", ENTITY_NAME, "periodinvalid");
         }
     }
 
-    @GetMapping("/batch/emails")
-    public List<ApsOrderInfo> batchEmails(@RequestParam Integer period, @RequestParam(required = false) String contract) {
-        log.debug("REST request to generate Emails in batch");
-        return invoiceEmailService.batchInvoiceEmail(contract, period);
+    /**
+     * {@code GET  /aps-orders/next-period} : get the period (YYYYMM) of the next individual order of a plan.
+     *
+     * @param apsPlanId the id of the plan.
+     * @return the period, or status {@code 400 (Bad Request)} if the plan does not exist.
+     */
+    @GetMapping("/next-period")
+    public Integer getNextPeriod(@RequestParam Long apsPlanId) {
+        log.debug("REST request to get the next period of ApsPlan : {}", apsPlanId);
+        return apsOrderService.getNextPeriod(apsPlanId);
     }
 
     /**

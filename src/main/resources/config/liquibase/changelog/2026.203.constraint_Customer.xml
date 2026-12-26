@@ -14,4 +14,10 @@
                                  />
     </changeSet>
 
+    <changeSet id="2026-203-Customer-code-unique" author="jhipster">
+        <addUniqueConstraint tableName="customer"
+                             columnNames="code"
+                             constraintName="uc_customer_code"/>
+    </changeSet>
+
 </databaseChangeLog>

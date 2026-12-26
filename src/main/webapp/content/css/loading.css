@@ -85,6 +85,13 @@
   }
 }
 
+/* Avoids a white flash before the main stylesheet loads (page and text colors of the graphite theme) */
+html {
+  color-scheme: dark;
+  background: #0f1011;
+  color: #f1f2f3;
+}
+
 .app-loading {
   font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   position: relative;

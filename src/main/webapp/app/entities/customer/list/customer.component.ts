@@ -1,12 +1,13 @@
 import { Component, OnInit } from '@angular/core';
 import { HttpHeaders } from '@angular/common/http';
 import { ActivatedRoute, Data, ParamMap, Router, RouterModule } from '@angular/router';
-import { combineLatest, filter, Observable, switchMap, tap } from 'rxjs';
+import { catchError, combineLatest, EMPTY, filter, finalize, Observable, switchMap, tap } from 'rxjs';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 
 import SharedModule from 'app/shared/shared.module';
 import { SortDirective, SortByDirective } from 'app/shared/sort';
 import { DurationPipe, FormatMediumDatetimePipe, FormatMediumDatePipe } from 'app/shared/date';
+import { CopyButtonComponent } from 'app/shared/copy/copy-button.component';
 import { ItemCountComponent } from 'app/shared/pagination';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
@@ -17,10 +18,12 @@ import { CustomerArrayResponseType, CustomerService } from '../service/customer.
 import { CustomerDeleteDialogComponent } from '../delete/customer-delete-dialog.component';
 import { NgIf } from '@angular/common';
 import { CustomerData } from '../service/customer.data';
-import { ClipboardService } from '../../../shared/common/clipboard.service';
 import { MatInputModule } from '@angular/material/input';
 import { CustomerState } from '../../enumerations/customer-state.model';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+
+/** Minimum number of characters the name and code filters need before they are searched. */
+const MIN_SEARCH_LENGTH = 2;
 
 @Component({
   standalone: true,
@@ -36,6 +39,7 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
     FormatMediumDatetimePipe,
     FormatMediumDatePipe,
     ItemCountComponent,
+    CopyButtonComponent,
     NgIf,
     MatInputModule,
     ReactiveFormsModule,
@@ -56,13 +60,12 @@ export class CustomerComponent implements OnInit {
 
   code: string | null | undefined = null;
   name: string | null | undefined = null;
-  state: string | null | undefined = null;
+  state: string | null | undefined = CustomerState.ACTIVE;
   customerStateValues = Object.keys(CustomerState);
 
   constructor(
     protected customerService: CustomerService,
     protected customerData: CustomerData,
-    protected clipboardService: ClipboardService,
     protected activatedRoute: ActivatedRoute,
     public router: Router,
     protected modalService: NgbModal,
@@ -72,6 +75,11 @@ export class CustomerComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+  }
+
+  /** False while the name or the code filter holds text that is too short to search; empty filters are fine. */
+  get canSearch(): boolean {
+    return [this.name, this.code].every(text => !text?.trim() || this.toSearchTerm(text));
   }
 
   resetSearchForm(): void {
@@ -140,7 +148,10 @@ export class CustomerComponent implements OnInit {
   protected loadFromBackendWithRouteInformations(): Observable<CustomerArrayResponseType> {
     return combineLatest([this.activatedRoute.queryParamMap, this.activatedRoute.data]).pipe(
       tap(([params, data]) => this.fillComponentAttributeFromRoute(params, data)),
-      switchMap(() => this.queryBackend(this.page, this.predicate, this.ascending)),
+      switchMap(() =>
+        // the error interceptor reports the failure; sorting must keep working afterwards
+        this.queryBackend(this.page, this.predicate, this.ascending).pipe(catchError(() => EMPTY)),
+      ),
     );
   }
 
@@ -174,16 +185,24 @@ export class CustomerComponent implements OnInit {
       size: this.itemsPerPage,
       sort: this.getSortQueryParam(predicate, ascending),
     };
-    if (this.code) {
-      queryObject.code = this.code;
+    const code = this.toSearchTerm(this.code);
+    if (code) {
+      queryObject.code = code;
     }
-    if (this.name) {
-      queryObject.name = this.name;
+    const name = this.toSearchTerm(this.name);
+    if (name) {
+      queryObject.name = name;
     }
     if (this.state) {
       queryObject.state = this.state;
     }
-    return this.customerService.query(queryObject).pipe(tap(() => (this.isLoading = false)));
+    return this.customerService.query(queryObject).pipe(finalize(() => (this.isLoading = false)));
+  }
+
+  /** Returns the trimmed filter text, or null when it is too short to search. */
+  protected toSearchTerm(text: string | null | undefined): string | null {
+    const term = text?.trim() ?? '';
+    return term.length >= MIN_SEARCH_LENGTH ? term : null;
   }
 
   protected handleNavigation(page = this.page, predicate?: string, ascending?: boolean): void {
@@ -210,11 +229,5 @@ export class CustomerComponent implements OnInit {
 
   protected getCustomerUserAccess(): CustomerAccess {
     return CUSTOMER_USER_ACCESS;
-  }
-
-  protected copy(elemId: string | null | undefined): void {
-    if (elemId) {
-      this.clipboardService.copy('#' + elemId);
-    }
   }
 }

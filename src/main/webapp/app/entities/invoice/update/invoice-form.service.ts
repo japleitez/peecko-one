@@ -27,7 +27,7 @@ type InvoiceFormRawValue = FormValueOf<IInvoice>;
 
 type NewInvoiceFormRawValue = FormValueOf<NewInvoice>;
 
-type InvoiceFormDefaults = Pick<NewInvoice, 'id' | 'issued'>;
+type InvoiceFormDefaults = Pick<NewInvoice, 'id' | 'issued' | 'saleDate' | 'dueDate' | 'vat' | 'total' | 'paid' | 'diff'>;
 
 type InvoiceFormGroupContent = {
   id: FormControl<InvoiceFormRawValue['id'] | NewInvoice['id']>;
@@ -51,10 +51,7 @@ export type InvoiceFormGroup = FormGroup<InvoiceFormGroupContent>;
 @Injectable({ providedIn: 'root' })
 export class InvoiceFormService {
   createInvoiceFormGroup(invoice: InvoiceFormGroupInput = { id: null }, ua: InvoiceAccess = INVOICE_ACCESS): InvoiceFormGroup {
-    const invoiceRawValue = this.convertInvoiceToInvoiceRawValue({
-      ...this.getFormDefaults(),
-      ...invoice,
-    });
+    const invoiceRawValue = this.convertInvoiceToInvoiceRawValue(this.withDefaults(invoice));
     return new FormGroup<InvoiceFormGroupContent>({
       id: new FormControl(
         { value: invoiceRawValue.id, disabled: ua.id.disabled },
@@ -84,7 +81,7 @@ export class InvoiceFormService {
   }
 
   resetForm(form: InvoiceFormGroup, invoice: InvoiceFormGroupInput): void {
-    const invoiceRawValue = this.convertInvoiceToInvoiceRawValue({ ...this.getFormDefaults(), ...invoice });
+    const invoiceRawValue = this.convertInvoiceToInvoiceRawValue(this.withDefaults(invoice));
     form.reset(
       {
         ...invoiceRawValue,
@@ -93,12 +90,23 @@ export class InvoiceFormService {
     );
   }
 
+  /** Defaults are only for new invoices: an existing one keeps its values, including the empty ones. */
+  private withDefaults(invoice: InvoiceFormGroupInput): IInvoice | (Partial<NewInvoice> & InvoiceFormDefaults) {
+    return invoice.id === null ? { ...this.getFormDefaults(), ...invoice } : invoice;
+  }
+
   private getFormDefaults(): InvoiceFormDefaults {
     const currentTime = dayjs();
 
     return {
       id: null,
       issued: currentTime,
+      saleDate: currentTime.startOf('day'),
+      dueDate: currentTime.startOf('day').add(1, 'month').date(14),
+      vat: 0,
+      total: 0,
+      paid: 0,
+      diff: 0,
     };
   }
 

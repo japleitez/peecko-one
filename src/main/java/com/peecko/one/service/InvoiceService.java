@@ -2,6 +2,7 @@ package com.peecko.one.service;
 
 import com.peecko.one.domain.*;
 import com.peecko.one.domain.dto.ApsOrderInfo;
+import com.peecko.one.domain.enumeration.PlanState;
 import com.peecko.one.domain.enumeration.PricingType;
 import com.peecko.one.domain.enumeration.ProductType;
 import com.peecko.one.repository.ApsOrderRepository;
@@ -9,13 +10,16 @@ import com.peecko.one.repository.ApsPricingRepository;
 import com.peecko.one.repository.CustomerRepository;
 import com.peecko.one.repository.InvoiceItemRepository;
 import com.peecko.one.repository.InvoiceRepository;
+import com.peecko.one.service.request.ApsOrderBatchRequest;
 import com.peecko.one.service.request.InvoiceListRequest;
 import com.peecko.one.service.specs.InvoiceSpecs;
 import com.peecko.one.utils.PeriodUtils;
+import com.peecko.one.web.rest.errors.BadRequestAlertException;
 import java.text.DecimalFormat;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -67,6 +71,49 @@ public class InvoiceService {
         return invoiceRepository.findAll(spec);
     }
 
+    /**
+     * Creates an individual invoice for an order. The agency, customer, plan, period and country always come from the
+     * order, never from the request.
+     */
+    public Invoice create(Invoice invoice) {
+        Long agencyId = userService.getCurrentAgencyId();
+        ApsOrder apsOrder = Optional
+            .ofNullable(invoice.getApsOrder())
+            .map(ApsOrder::getId)
+            .flatMap(apsOrderRepository::findById)
+            .filter(order -> Objects.equals(order.getAgencyId(), agencyId))
+            .orElseThrow(() -> new BadRequestAlertException("The order does not exist", "invoice", "ordernotfound"));
+        ApsPlan apsPlan = apsOrder.getApsPlan();
+        if (!PlanState.ACTIVE.equals(apsPlan.getState())) {
+            throw new BadRequestAlertException("The plan of the order is not active", "invoice", "plannotactive");
+        }
+        if (invoiceRepository.existsByApsOrderId(apsOrder.getId())) {
+            throw new BadRequestAlertException("The order already has an invoice", "invoice", "orderinvoiced");
+        }
+        if (invoiceRepository.existsByNumber(invoice.getNumber())) {
+            throw new BadRequestAlertException(
+                "The invoice number " + invoice.getNumber() + " is already in use",
+                "invoice",
+                "numberexists"
+            );
+        }
+        Customer customer = apsPlan.getCustomer();
+        invoice.setAgencyId(agencyId);
+        invoice.setPeriod(apsOrder.getPeriod());
+        invoice.setCountry(apsOrder.getCountry());
+        invoice.setApsPlanId(apsPlan.getId());
+        invoice.setCustomerId(customer.getId());
+        invoice.setCustomerVatId(customer.getVatId());
+        if (invoice.getVatRate() == null) {
+            invoice.setVatRate(customer.getVatRate());
+        }
+        if (invoice.getPaid() != null) {
+            invoice.setDiff(round(invoice.getTotal() - invoice.getPaid()));
+        }
+        apsOrder.setInvoice(invoice);
+        return invoiceRepository.save(invoice);
+    }
+
     public Invoice addInvoiceItem(Long invoiceId, InvoiceItem item) {
         Invoice invoice = invoiceRepository.findById(invoiceId).orElseThrow();
         invoice.addInvoiceItem(item);
@@ -84,12 +131,11 @@ public class InvoiceService {
         return invoiceRepository.save(invoice);
     }
 
-    public List<ApsOrderInfo> batchInvoiceForAgency(Long agencyId, Integer period) {
-        return generateInvoices(apsOrderRepository.getByAgencyAndPeriodAndActive(agencyId, period));
-    }
-
-    public List<ApsOrderInfo> batchInvoiceForContract(String contract, Integer period) {
-        return generateInvoices(apsOrderRepository.getByContractAndPeriodAndActive(contract, period));
+    /** Creates the missing invoices of the orders of the current agency whose plan is active and included in the request. */
+    public List<ApsOrderInfo> batchInvoices(ApsOrderBatchRequest request) {
+        Long agencyId = userService.getCurrentAgencyId();
+        List<ApsOrder> orders = apsOrderRepository.getByAgencyAndPeriodAndActive(agencyId, request.period());
+        return generateInvoices(orders.stream().filter(order -> request.includes(order.getApsPlan())).toList());
     }
 
     private List<ApsOrderInfo> generateInvoices(List<ApsOrder> orders) {

@@ -1,0 +1,16 @@
+@if (text) {
+  <button
+    type="button"
+    class="btn btn-link btn-sm p-0 ms-1"
+    [attr.data-cy]="testId"
+    [title]="'Copy ' + label"
+    [attr.aria-label]="'Copy ' + label + ' ' + text"
+    ngbTooltip="Copied"
+    triggers="manual"
+    container="body"
+    #copyTooltip="ngbTooltip"
+    (click)="copyToClipboard(text, copyTooltip)"
+  >
+    <fa-icon icon="copy"></fa-icon>
+  </button>
+}

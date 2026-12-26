@@ -40,8 +40,14 @@ class ApsPricingResourceIT {
     private static final Integer DEFAULT_MIN_QUANTITY = 1;
     private static final Integer UPDATED_MIN_QUANTITY = 2;
 
+    private static final Integer DEFAULT_MAX_QUANTITY = 10;
+    private static final Integer UPDATED_MAX_QUANTITY = 20;
+
     private static final Double DEFAULT_UNIT_PRICE = 1D;
     private static final Double UPDATED_UNIT_PRICE = 2D;
+
+    private static final Double DEFAULT_WELLNESS_PRICE = 3D;
+    private static final Double UPDATED_WELLNESS_PRICE = 4D;
 
     private static final String ENTITY_API_URL = "/api/aps-pricings";
     private static final String ENTITY_API_URL_ID = ENTITY_API_URL + "/{id}";
@@ -76,7 +82,9 @@ class ApsPricingResourceIT {
             .country(DEFAULT_COUNTRY)
             .index(DEFAULT_INDEX)
             .minQuantity(DEFAULT_MIN_QUANTITY)
-            .fitnessPrice(DEFAULT_UNIT_PRICE);
+            .maxQuantity(DEFAULT_MAX_QUANTITY)
+            .fitnessPrice(DEFAULT_UNIT_PRICE)
+            .wellnessPrice(DEFAULT_WELLNESS_PRICE);
         return apsPricing;
     }
 
@@ -87,7 +95,13 @@ class ApsPricingResourceIT {
      * if they test an entity which requires the current entity.
      */
     public static ApsPricing createUpdatedEntity(EntityManager em) {
-        ApsPricing apsPricing = new ApsPricing().index(UPDATED_INDEX).minQuantity(UPDATED_MIN_QUANTITY).fitnessPrice(UPDATED_UNIT_PRICE);
+        ApsPricing apsPricing = new ApsPricing()
+            .country(DEFAULT_COUNTRY)
+            .index(UPDATED_INDEX)
+            .minQuantity(UPDATED_MIN_QUANTITY)
+            .maxQuantity(UPDATED_MAX_QUANTITY)
+            .fitnessPrice(UPDATED_UNIT_PRICE)
+            .wellnessPrice(UPDATED_WELLNESS_PRICE);
         return apsPricing;
     }
 
@@ -117,6 +131,8 @@ class ApsPricingResourceIT {
         assertThat(testApsPricing.getIndex()).isEqualTo(DEFAULT_INDEX);
         assertThat(testApsPricing.getMinQuantity()).isEqualTo(DEFAULT_MIN_QUANTITY);
         assertThat(testApsPricing.getFitnessPrice()).isEqualTo(DEFAULT_UNIT_PRICE);
+        assertThat(testApsPricing.getMaxQuantity()).isEqualTo(DEFAULT_MAX_QUANTITY);
+        assertThat(testApsPricing.getWellnessPrice()).isEqualTo(DEFAULT_WELLNESS_PRICE);
     }
 
     @Test
@@ -202,7 +218,9 @@ class ApsPricingResourceIT {
             .andExpect(jsonPath("$.[*].id").value(hasItem(apsPricing.getId().intValue())))
             .andExpect(jsonPath("$.[*].index").value(hasItem(DEFAULT_INDEX)))
             .andExpect(jsonPath("$.[*].minQuantity").value(hasItem(DEFAULT_MIN_QUANTITY)))
-            .andExpect(jsonPath("$.[*].unitPrice").value(hasItem(DEFAULT_UNIT_PRICE.doubleValue())));
+            .andExpect(jsonPath("$.[*].maxQuantity").value(hasItem(DEFAULT_MAX_QUANTITY)))
+            .andExpect(jsonPath("$.[*].fitnessPrice").value(hasItem(DEFAULT_UNIT_PRICE.doubleValue())))
+            .andExpect(jsonPath("$.[*].wellnessPrice").value(hasItem(DEFAULT_WELLNESS_PRICE.doubleValue())));
     }
 
     @Test
@@ -219,7 +237,9 @@ class ApsPricingResourceIT {
             .andExpect(jsonPath("$.id").value(apsPricing.getId().intValue()))
             .andExpect(jsonPath("$.index").value(DEFAULT_INDEX))
             .andExpect(jsonPath("$.minQuantity").value(DEFAULT_MIN_QUANTITY))
-            .andExpect(jsonPath("$.unitPrice").value(DEFAULT_UNIT_PRICE.doubleValue()));
+            .andExpect(jsonPath("$.maxQuantity").value(DEFAULT_MAX_QUANTITY))
+            .andExpect(jsonPath("$.fitnessPrice").value(DEFAULT_UNIT_PRICE.doubleValue()))
+            .andExpect(jsonPath("$.wellnessPrice").value(DEFAULT_WELLNESS_PRICE.doubleValue()));
     }
 
     @Test
@@ -241,7 +261,12 @@ class ApsPricingResourceIT {
         ApsPricing updatedApsPricing = apsPricingRepository.findById(apsPricing.getId()).orElseThrow();
         // Disconnect from session so that the updates on updatedApsPricing are not directly saved in db
         em.detach(updatedApsPricing);
-        updatedApsPricing.index(UPDATED_INDEX).minQuantity(UPDATED_MIN_QUANTITY).fitnessPrice(UPDATED_UNIT_PRICE);
+        updatedApsPricing
+            .index(UPDATED_INDEX)
+            .minQuantity(UPDATED_MIN_QUANTITY)
+            .maxQuantity(UPDATED_MAX_QUANTITY)
+            .fitnessPrice(UPDATED_UNIT_PRICE)
+            .wellnessPrice(UPDATED_WELLNESS_PRICE);
 
         restApsPricingMockMvc
             .perform(
@@ -258,6 +283,8 @@ class ApsPricingResourceIT {
         assertThat(testApsPricing.getIndex()).isEqualTo(UPDATED_INDEX);
         assertThat(testApsPricing.getMinQuantity()).isEqualTo(UPDATED_MIN_QUANTITY);
         assertThat(testApsPricing.getFitnessPrice()).isEqualTo(UPDATED_UNIT_PRICE);
+        assertThat(testApsPricing.getMaxQuantity()).isEqualTo(UPDATED_MAX_QUANTITY);
+        assertThat(testApsPricing.getWellnessPrice()).isEqualTo(UPDATED_WELLNESS_PRICE);
     }
 
     @Test
@@ -344,6 +371,10 @@ class ApsPricingResourceIT {
         assertThat(testApsPricing.getIndex()).isEqualTo(UPDATED_INDEX);
         assertThat(testApsPricing.getMinQuantity()).isEqualTo(DEFAULT_MIN_QUANTITY);
         assertThat(testApsPricing.getFitnessPrice()).isEqualTo(DEFAULT_UNIT_PRICE);
+        assertThat(testApsPricing.getCustomer()).isEqualTo(customer);
+        assertThat(testApsPricing.getCountry()).isEqualTo(DEFAULT_COUNTRY);
+        assertThat(testApsPricing.getMaxQuantity()).isEqualTo(DEFAULT_MAX_QUANTITY);
+        assertThat(testApsPricing.getWellnessPrice()).isEqualTo(DEFAULT_WELLNESS_PRICE);
     }
 
     @Test
@@ -358,7 +389,15 @@ class ApsPricingResourceIT {
         ApsPricing partialUpdatedApsPricing = new ApsPricing();
         partialUpdatedApsPricing.setId(apsPricing.getId());
 
-        partialUpdatedApsPricing.index(UPDATED_INDEX).minQuantity(UPDATED_MIN_QUANTITY).fitnessPrice(UPDATED_UNIT_PRICE);
+        Customer otherCustomer = customerRepository.saveAndFlush(CustomerResourceIT.createEntity(em).code("OTHER"));
+        partialUpdatedApsPricing
+            .customer(otherCustomer)
+            .country("FR")
+            .index(UPDATED_INDEX)
+            .minQuantity(UPDATED_MIN_QUANTITY)
+            .maxQuantity(UPDATED_MAX_QUANTITY)
+            .fitnessPrice(UPDATED_UNIT_PRICE)
+            .wellnessPrice(UPDATED_WELLNESS_PRICE);
 
         restApsPricingMockMvc
             .perform(
@@ -375,6 +414,10 @@ class ApsPricingResourceIT {
         assertThat(testApsPricing.getIndex()).isEqualTo(UPDATED_INDEX);
         assertThat(testApsPricing.getMinQuantity()).isEqualTo(UPDATED_MIN_QUANTITY);
         assertThat(testApsPricing.getFitnessPrice()).isEqualTo(UPDATED_UNIT_PRICE);
+        assertThat(testApsPricing.getCustomer()).isEqualTo(otherCustomer);
+        assertThat(testApsPricing.getCountry()).isEqualTo("FR");
+        assertThat(testApsPricing.getMaxQuantity()).isEqualTo(UPDATED_MAX_QUANTITY);
+        assertThat(testApsPricing.getWellnessPrice()).isEqualTo(UPDATED_WELLNESS_PRICE);
     }
 
     @Test

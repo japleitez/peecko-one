@@ -19,8 +19,9 @@
 
     <input type="text" matInput placeholder="apsOrderId" class="form-text w-15 me-2" maxlength="30" [(ngModel)]="apsOrderId" disabled />
 
-    <button class="btn btn-info me-2" (click)="load()" [disabled]="isLoading">
+    <button class="btn btn-info me-2 text-nowrap" (click)="load()" [disabled]="isLoading">
       <fa-icon icon="sync" [spin]="isLoading"></fa-icon>
+      <span>Refresh</span>
     </button>
 
     <button class="btn btn-info me-2" (click)="previousState()" type="submit"><fa-icon icon="arrow-left"></fa-icon> <span> </span></button>
@@ -28,7 +29,7 @@
     <button
       id="jh-create-entity"
       data-cy="entityCreateButton"
-      class="btn btn-primary jh-create-entity create-aps-membership me-2"
+      class="btn btn-primary jh-create-entity create-aps-membership"
       [routerLink]="['/aps-membership/new']"
     >
       <fa-icon icon="plus"></fa-icon>

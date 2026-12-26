@@ -41,7 +41,7 @@ export interface ApsPlanAccess {
 
 export const APS_PLAN_ACCESS: ApsPlanAccess = {
   id: { listable: false, visible: true, disabled: true },
-  contract: { listable: true, visible: true, disabled: false },
+  contract: { listable: true, visible: true, disabled: true },
   pricing: { listable: true, visible: true, disabled: false },
   state: { listable: true, visible: true, disabled: false },
   license: { listable: true, visible: true, disabled: false },
@@ -49,7 +49,7 @@ export const APS_PLAN_ACCESS: ApsPlanAccess = {
   ends: { listable: true, visible: true, disabled: false },
   unitPrice: { listable: true, visible: true, disabled: false },
   notes: { listable: false, visible: true, disabled: false },
-  created: { listable: true, visible: true, disabled: false },
+  created: { listable: false, visible: true, disabled: false },
   updated: { listable: false, visible: true, disabled: false },
   apsOrders: { listable: true, visible: true, disabled: false },
   customer: { listable: true, visible: true, disabled: false },

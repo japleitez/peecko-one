@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        The contract is generated as customer code (up to 30 characters) + year (4) + sequence (2), which does not fit in
+        the original varchar(20). Its uniqueness is already guaranteed by uc_aps_plan_contract (2026.205.constraint_ApsPlan.xml).
+    -->
+    <changeSet id="2026-131-ApsPlan-contract-size" author="jhipster">
+        <modifyDataType tableName="aps_plan" columnName="contract" newDataType="varchar(40)"/>
+        <rollback>
+            <modifyDataType tableName="aps_plan" columnName="contract" newDataType="varchar(20)"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

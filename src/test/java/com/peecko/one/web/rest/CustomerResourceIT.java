@@ -1,6 +1,7 @@
 package com.peecko.one.web.rest;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -122,6 +124,7 @@ class CustomerResourceIT {
             .billingEmail(DEFAULT_EMAIL_DOMAINS)
             .vatId(DEFAULT_VAT_ID)
             .vatRate(DEFAULT_VAT_RATE)
+            .license("CUSTOMER-LICENSE")
             .bank(DEFAULT_BANK)
             .iban(DEFAULT_IBAN)
             .logo(DEFAULT_LOGO)
@@ -303,6 +306,129 @@ class CustomerResourceIT {
 
     @Test
     @Transactional
+    void deniesAccessToCustomersOfAnotherAgency() throws Exception {
+        Customer foreign = customerRepository.saveAndFlush(customer.agency(createOtherAgency()));
+        em.detach(foreign);
+        Long id = foreign.getId();
+        byte[] body = TestUtil.convertObjectToJsonBytes(foreign.name(UPDATED_NAME));
+
+        restCustomerMockMvc.perform(get(ENTITY_API_URL_ID, id)).andExpect(status().isNotFound());
+        restCustomerMockMvc
+            .perform(put(ENTITY_API_URL_ID, id).contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+        restCustomerMockMvc
+            .perform(patch(ENTITY_API_URL_ID, id).contentType("application/merge-patch+json").content(body))
+            .andExpect(status().isBadRequest());
+        restCustomerMockMvc.perform(delete(ENTITY_API_URL_ID, id));
+
+        em.flush();
+        em.clear();
+        assertThat(customerRepository.findById(id).orElseThrow().getName()).isEqualTo(DEFAULT_NAME);
+    }
+
+    @Test
+    @Transactional
+    void ignoresTheAgencySentByTheClient() throws Exception {
+        Agency other = createOtherAgency();
+
+        restCustomerMockMvc
+            .perform(
+                post(ENTITY_API_URL)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(TestUtil.convertObjectToJsonBytes(customer.agency(other)))
+            )
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.agency.id").value(agency.getId().intValue()));
+
+        Customer saved = customerRepository.findByCustomerCode(DEFAULT_CODE).orElseThrow();
+        em.detach(saved);
+        restCustomerMockMvc
+            .perform(
+                put(ENTITY_API_URL_ID, saved.getId())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(TestUtil.convertObjectToJsonBytes(saved.agency(other)))
+            )
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.agency.id").value(agency.getId().intValue()));
+    }
+
+    private Agency createOtherAgency() {
+        Agency other = em.merge(AgencyResourceIT.createEntity(em));
+        em.flush();
+        return other;
+    }
+
+    @Test
+    @Transactional
+    void rejectsCodeUsedByAnotherCustomer() throws Exception {
+        customerRepository.saveAndFlush(customer);
+        Customer other = createEntity(em).agency(agency).code("OTHER");
+        customerRepository.saveAndFlush(other);
+        em.detach(other);
+        String expected = "The customer code aaaaaaaaaa is already in use";
+
+        Customer created = createEntity(em).agency(agency).code("aaaaaaaaaa");
+        restCustomerMockMvc
+            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(TestUtil.convertObjectToJsonBytes(created)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value(expected));
+
+        byte[] update = TestUtil.convertObjectToJsonBytes(other.code("aaaaaaaaaa"));
+        restCustomerMockMvc
+            .perform(put(ENTITY_API_URL_ID, other.getId()).contentType(MediaType.APPLICATION_JSON).content(update))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value(expected));
+        restCustomerMockMvc
+            .perform(patch(ENTITY_API_URL_ID, other.getId()).contentType("application/merge-patch+json").content(update))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value(expected));
+    }
+
+    @Test
+    @Transactional
+    void databaseRejectsDuplicateCode() {
+        customerRepository.saveAndFlush(customer);
+        Customer duplicate = createEntity(em).agency(agency);
+
+        assertThatThrownBy(() -> customerRepository.saveAndFlush(duplicate))
+            .isInstanceOf(DataIntegrityViolationException.class)
+            .hasMessageContaining("uc_customer_code");
+    }
+
+    @Test
+    @Transactional
+    void suggestsAvailableCode() throws Exception {
+        expectAvailableCode("LULUXEMBOU", "LULUXEMBOU");
+
+        customerRepository.saveAndFlush(customer.code("LULUXEMBOU"));
+        expectAvailableCode("luluxembou", "LULUXEMB02");
+
+        customerRepository.saveAndFlush(createEntity(em).agency(agency).code("LULUXEMB02"));
+        expectAvailableCode("LULUXEMBOU", "LULUXEMB03");
+    }
+
+    private void expectAvailableCode(String preferred, String expected) throws Exception {
+        restCustomerMockMvc
+            .perform(get(ENTITY_API_URL + "/available-code").param("code", preferred))
+            .andExpect(status().isOk())
+            .andExpect(content().string(expected));
+    }
+
+    @Test
+    @Transactional
+    void searchCustomersIgnoresCase() throws Exception {
+        customerRepository.saveAndFlush(customer);
+
+        for (String param : List.of("code", "name")) {
+            restCustomerMockMvc
+                .perform(get(ENTITY_API_URL).param(param, "aaaa"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.[*].id").value(hasItem(customer.getId().intValue())));
+        }
+    }
+
+    @Test
+    @Transactional
     void getAllCustomers() throws Exception {
         // Initialize the database
         customerRepository.saveAndFlush(customer);
@@ -414,7 +540,7 @@ class CustomerResourceIT {
         assertThat(testCustomer.getLogo()).isEqualTo(UPDATED_LOGO);
         assertThat(testCustomer.getNotes()).isEqualTo(UPDATED_NOTES);
 
-        assertThat(testCustomer.getCountry()).isEqualTo(agency.getCountry()); // must remain
+        assertThat(testCustomer.getCountry()).isEqualTo(UPDATED_COUNTRY);
     }
 
     @Test
@@ -485,7 +611,8 @@ class CustomerResourceIT {
         Customer partialUpdatedCustomer = new Customer();
         partialUpdatedCustomer.setId(customer.getId());
 
-        partialUpdatedCustomer.code(UPDATED_CODE).name(UPDATED_NAME).state(UPDATED_STATE).logo(UPDATED_LOGO).country(UPDATED_COUNTRY);
+        // without a state and a country, which must remain
+        partialUpdatedCustomer.code(UPDATED_CODE).name(UPDATED_NAME).logo(UPDATED_LOGO);
 
         restCustomerMockMvc
             .perform(
@@ -502,7 +629,7 @@ class CustomerResourceIT {
 
         assertThat(testCustomer.getCode()).isEqualTo(UPDATED_CODE);
         assertThat(testCustomer.getName()).isEqualTo(UPDATED_NAME);
-        assertThat(testCustomer.getState()).isEqualTo(UPDATED_STATE);
+        assertThat(testCustomer.getState()).isEqualTo(DEFAULT_STATE);
         assertThat(testCustomer.getLogo()).isEqualTo(UPDATED_LOGO);
 
         assertThat(testCustomer.getVatId()).isEqualTo(DEFAULT_VAT_ID);
@@ -510,7 +637,8 @@ class CustomerResourceIT {
         assertThat(testCustomer.getIban()).isEqualTo(DEFAULT_IBAN);
         assertThat(testCustomer.getNotes()).isEqualTo(DEFAULT_NOTES);
 
-        assertThat(testCustomer.getCountry()).isEqualTo(agency.getCountry()); // must remain
+        assertThat(testCustomer.getCountry()).isEqualTo(DEFAULT_COUNTRY);
+        assertThat(testCustomer.getVatRate()).isEqualTo(DEFAULT_VAT_RATE);
     }
 
     @Test
@@ -529,9 +657,11 @@ class CustomerResourceIT {
             .code(UPDATED_CODE)
             .name(UPDATED_NAME)
             .country(UPDATED_COUNTRY)
+            .license("LICENSE")
             .state(UPDATED_STATE)
             .billingEmail(UPDATED_EMAIL_DOMAINS)
             .vatId(UPDATED_VAT_ID)
+            .vatRate(UPDATED_VAT_RATE)
             .bank(UPDATED_BANK)
             .iban(UPDATED_IBAN)
             .logo(UPDATED_LOGO)
@@ -565,7 +695,9 @@ class CustomerResourceIT {
         assertThat(testCustomer.getLogo()).isEqualTo(UPDATED_LOGO);
         assertThat(testCustomer.getNotes()).isEqualTo(UPDATED_NOTES);
 
-        assertThat(testCustomer.getCountry()).isEqualTo(agency.getCountry());
+        assertThat(testCustomer.getCountry()).isEqualTo(UPDATED_COUNTRY);
+        assertThat(testCustomer.getLicense()).isEqualTo("LICENSE");
+        assertThat(testCustomer.getVatRate()).isEqualTo(UPDATED_VAT_RATE);
     }
 
     @Test
